@@ -27,23 +27,27 @@ void DrawLayout::Body() {
         switch (castedBasePtr->layoutType) {
             case Layout::Type::SPACE:
                 nk_layout_space_push(castedBasePtr->nctx,nk_rect(data[0][0],data[0][1],data[1][0],data[1][1]));
+                cmds->Begin();
+                cmds->Body();
+                cmds->End();
                 break;
             case Layout::Type::GRID:
+                cmds->Begin();
+                cmds->Body();
+                cmds->End();
                 break;
             case Layout::Type::ROW:
                 if (data[1][2] != 0) {
                     nk_layout_row_template_push_static(castedBasePtr->nctx,data[1][2]);
                 }
                 else {
-                    nk_layout_row_template_push_dynamic(castedBasePtr->nctx);
+                    nk_layout_row_template_push_variable(castedBasePtr->nctx,1);
                 }
                 break;
             default:
                 break;
         }
-        cmds->Begin();
-        cmds->Body();
-        cmds->End();
+        
     }
 }
 void DrawLayout::End() {
@@ -58,6 +62,14 @@ void DrawLayout::End() {
         break;
     default:
         break;
+    }
+    if (castedBasePtr->layoutType == Layout::Type::ROW) {
+        forel& id inside(toDraw) {
+            auto* cmds = body[id].get();
+            cmds->Begin();
+            cmds->Body();
+            cmds->End();
+        }
     }
     toDraw.clear();
 }

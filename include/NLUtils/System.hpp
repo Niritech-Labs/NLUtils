@@ -11,6 +11,11 @@
     #include <fstream>
     #include <unistd.h>
     #include <limits.h>
+    #include <pwd.h>
+    #include <grp.h>
+    #include <unistd.h>
+    #include <sys/types.h>
+    #include <cstdlib>
 #else
     #error "this OS is not supported!"
 #endif
@@ -65,7 +70,7 @@ inline uint64_t GetTotalSystemMemory() {
 
 
 inline std::filesystem::path GetExecutablePath() {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(_WIN64)
     std::vector<wchar_t> buffer(MAX_PATH);
     while (true) {
         DWORD size = GetModuleFileNameW(NULL, buffer.data(), buffer.size());
@@ -90,5 +95,64 @@ inline std::filesystem::path GetExecutablePath() {
     return "";
 }
 
+#if defined(__linux__)
+namespace Linux {
+    inline uid_t GetUID() noexcept { return getuid(); }
+    inline uid_t GetEffectiveUID() noexcept { return geteuid(); }
 
+    inline gid_t GetGID() noexcept { return getgid(); }
+    inline gid_t GetEffectiveGID() noexcept { return getegid(); }
+
+    inline bool IsRoot() noexcept {
+        return geteuid() == 0;
+    }
+
+
+    inline uid_t GetCallerUID() noexcept {
+        if (geteuid() == 0) {
+            if (const char* sudo_uid = std::getenv("SUDO_UID")) {
+                char* end = nullptr;
+                unsigned long val = std::strtoul(sudo_uid, &end, 10);
+                if (end != sudo_uid && *end == '\0') {
+                    return static_cast<uid_t>(val);
+                }
+            }
+        }
+        return getuid();
+    }
+
+    inline std::string GetUserName(uid_t uid) {
+        long bufSize = sysconf(_SC_GETPW_R_SIZE_MAX);
+        if (bufSize <= 0) bufSize = 16384;
+
+        std::string buffer(static_cast<size_t>(bufSize), '\0');
+        struct passwd pwd{};
+        struct passwd* result = nullptr;
+
+        if (getpwuid_r(uid, &pwd, buffer.data(), buffer.size(), &result) == 0 && result != nullptr) {
+            return std::string(pwd.pw_name);
+        }
+        return "";
+    }
+
+    inline std::string GetGroupName(gid_t gid) {
+        long bufSize = sysconf(_SC_GETGR_R_SIZE_MAX);
+        if (bufSize <= 0) bufSize = 16384;
+
+        std::string buffer(static_cast<size_t>(bufSize), '\0');
+        struct group grp{};
+        struct group* result = nullptr;
+
+        if (getgrgid_r(gid, &grp, buffer.data(), buffer.size(), &result) == 0 && result != nullptr) {
+            return std::string(grp.gr_name);
+        }
+        return "";
+    }
+
+} 
+#elif defined(_WIN32) || defined(_WIN64)
+namespace Windows {
+
+}
+#endif
 }

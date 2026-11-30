@@ -5,7 +5,58 @@ using namespace NLGT::Widgets;
 using namespace NLGT::DrawCommands;
 
 
-void DrawButton::Begin() {}
+void DrawButton::Begin() {
+    if (!castedBasePtr->active) {
+        struct nk_color disabledBorder;
+        struct nk_color disabledText;
+        struct nk_style_item disabled;
+
+        switch (castedBasePtr->buttonType) {
+        case Button::Type::BASE:
+        case Button::Type::SYMBOL:
+            if (castedBasePtr->nctx->style.button.normal.type == NK_STYLE_ITEM_COLOR) {
+                disabled = castedBasePtr->nctx->style.button.normal;
+                disabled.data.color = NewBrightness(disabled.data.color, DISABLED_FACTOR);
+
+                nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.button.normal, disabled);
+                nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.button.hover,  disabled);
+                nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.button.active, disabled);
+            }
+
+            disabledText = NewBrightness(castedBasePtr->nctx->style.button.text_normal, DISABLED_FACTOR);
+            disabledBorder = NewBrightness(castedBasePtr->nctx->style.button.border_color, DISABLED_FACTOR);
+
+            nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.button.border_color, disabledBorder);
+            nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.button.text_normal, disabledText);
+            nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.button.text_hover,  disabledText);
+            nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.button.text_active, disabledText);
+            break;
+
+        case Button::Type::RADIO:
+            if (castedBasePtr->nctx->style.option.normal.type == NK_STYLE_ITEM_COLOR) {
+                disabled = castedBasePtr->nctx->style.option.normal;
+                disabled.data.color = NewBrightness(disabled.data.color, DISABLED_FACTOR);
+                nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.option.normal, disabled);
+                nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.option.hover,  disabled);
+                nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.option.active, disabled);
+            }
+            if (castedBasePtr->nctx->style.option.cursor_normal.type == NK_STYLE_ITEM_COLOR) {
+                struct nk_style_item cursorDisabled = castedBasePtr->nctx->style.option.cursor_normal;
+                cursorDisabled.data.color = NewBrightness(cursorDisabled.data.color, DISABLED_FACTOR);
+                nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.option.cursor_normal, cursorDisabled);
+                nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.option.cursor_hover,  cursorDisabled);
+            }
+
+            disabledText = NewBrightness(castedBasePtr->nctx->style.option.text_normal, DISABLED_FACTOR);
+            disabledBorder = NewBrightness(castedBasePtr->nctx->style.option.border_color, DISABLED_FACTOR);
+
+            nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.option.border_color, disabledBorder);
+            nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.option.text_normal,  disabledText);
+            nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.option.text_hover,   disabledText);
+            nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.option.text_active,  disabledText);
+        }
+    }
+}
 void DrawButton::Body() {
     struct nk_rect bounds = nk_widget_bounds(castedBasePtr->nctx);
     glm::vec2 pos(bounds.x, bounds.y);
@@ -36,6 +87,8 @@ void DrawButton::Body() {
             break;
     }
 
+    if (!castedBasePtr->active) clicked = false;
+
     
 
     if (clicked) {
@@ -58,7 +111,41 @@ void DrawButton::Body() {
         castedBasePtr->RightClick(pos);
     }
 }
-void DrawButton::End() {}
+void DrawButton::End() {
+    if (!castedBasePtr->active) {
+        switch (castedBasePtr->buttonType) {
+        case Button::Type::BASE:
+        case Button::Type::SYMBOL:
+            if (castedBasePtr->nctx->style.button.normal.type == NK_STYLE_ITEM_COLOR) {
+                nk_style_pop_style_item(castedBasePtr->nctx);
+                nk_style_pop_style_item(castedBasePtr->nctx);
+                nk_style_pop_style_item(castedBasePtr->nctx);
+            }
+
+            nk_style_pop_color(castedBasePtr->nctx);
+            nk_style_pop_color(castedBasePtr->nctx);
+            nk_style_pop_color(castedBasePtr->nctx);
+            nk_style_pop_color(castedBasePtr->nctx);
+            break;
+
+        case Button::Type::RADIO:
+            if (castedBasePtr->nctx->style.option.normal.type == NK_STYLE_ITEM_COLOR) {
+                nk_style_pop_style_item(castedBasePtr->nctx);
+                nk_style_pop_style_item(castedBasePtr->nctx);
+                nk_style_pop_style_item(castedBasePtr->nctx);
+            }
+            if (castedBasePtr->nctx->style.option.cursor_normal.type == NK_STYLE_ITEM_COLOR) {
+                nk_style_pop_style_item(castedBasePtr->nctx);
+                nk_style_pop_style_item(castedBasePtr->nctx);
+            }
+
+            nk_style_pop_color(castedBasePtr->nctx);
+            nk_style_pop_color(castedBasePtr->nctx);
+            nk_style_pop_color(castedBasePtr->nctx);
+            nk_style_pop_color(castedBasePtr->nctx);
+        }
+    }
+}
 void DrawButton::Setup(Widget* base) {
     castedBasePtr = dynamic_cast<Button*>(base);
     basePtr = base;

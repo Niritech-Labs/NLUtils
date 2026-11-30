@@ -189,27 +189,39 @@ public:
     using Widget::Widget;
     void Setup(struct nk_context* nctx) override;
     std::shared_ptr<Widget> Get() override;
+    //type of layout
     enum class Type : int {
         GRID,
         SPACE,
         ROW
     } layoutType;
+    //space
     void SetPosition(Widget& positionedWidget,struct nk_rect pos);
+    //row dynamic
     void SetPosition(Widget& positionedWidget,int order);
+    //row static
     void SetPosition(Widget& positionedWidget,float width,int order);
+    //grid
     void SetPosition(Widget& positionedWidget,glm::vec2 pos);
 
+    //space
     void SetPosition(uint64_t positionedWidget,struct nk_rect pos);
+    //row dynamic
     void SetPosition(uint64_t positionedWidget,int order);
+    //row static
     void SetPosition(uint64_t positionedWidget,float width,int order);
+    //grid
     void SetPosition(uint64_t positionedWidget,glm::vec2 pos);
 
     bool UnsetPosition(Widget& positionedWidget);
     bool UnsetPosition(uint64_t positionedWidget);
     void UnsetPositionAll();
 
+    //internal data
     std::unordered_map<uint64_t,glm::mat3x4> positions;
+    //height of layout
     float height;
+    //Either NK_DYNAMIC for window ratio or NK_STATIC for fixed size columns (only space)
     nk_layout_format posFormat;
 };
 
@@ -297,6 +309,8 @@ public:
 
     //BASE
     struct nk_image img = nk_image_id(0);
+    //BASE
+    bool active = true;
     //BASE
     std::string text = "";
     //BASE
@@ -386,6 +400,7 @@ public:
     std::shared_ptr<Widget> Get() override;
 
     std::string text = ""; 
+    bool active = true;
     std::shared_ptr<bool> state;
 };
 
@@ -401,6 +416,7 @@ public:
 
     nk_plugin_filter filter = nk_filter_default;
     nk_flags editFlags = 0;
+    bool active = true;
 
     std::function<void(Entry*)> Active;
     std::function<void(Entry*)> Deactivated;
@@ -419,6 +435,8 @@ public:
         FLOAT
     } sliderType;
 
+    bool active = true;
+
     float valPerStep = 1;
     float maxValue = 100;
     float minValue = 0;
@@ -436,6 +454,7 @@ public:
     std::shared_ptr<Widget> Get() override;
 
     bool modifyable = false;
+    bool active = true;
     float maxValue = 100;
     std::shared_ptr<float> currentValue;
 
@@ -459,7 +478,7 @@ public:
     float minValue = 0;
 
     std::string text = ""; 
-
+    bool active = true;
     std::shared_ptr<int> intProperty;
     std::shared_ptr<float> floatProperty;
 };
@@ -479,6 +498,7 @@ public:
     int currentElement = 0;
     std::vector<std::string> options;
     float optionsHeight = 20;
+    bool active = true;
     glm::vec2 size = glm::vec2(40);
 };
 
@@ -500,6 +520,7 @@ public:
     float maxValue = 100;
     float minValue = 0;
     float deadZone_degrees = 45;
+    bool active = true;
     nk_heading heading = NK_DOWN;
 
     std::shared_ptr<int> intKnob;
@@ -513,13 +534,19 @@ public:
     using Widget::Widget;
     void Setup(struct nk_context* nctx) override;
     std::shared_ptr<Widget> Get() override;
-
     nk_colorf color = {0,0,0,0};
     nk_color_format format = NK_RGBA;
 };
 
 
 }
+
+#define DISABLED_FACTOR 0.8
+
+static struct nk_color NewBrightness(struct nk_color c, float factor) {
+    return nk_rgba((nk_byte)(c.r * factor),(nk_byte)(c.g * factor),(nk_byte)(c.b * factor),c.a);
+}
+
 }
 
 

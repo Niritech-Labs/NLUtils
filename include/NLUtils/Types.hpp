@@ -57,10 +57,14 @@ public:
 
     operator std::string() { return value; }
 
+    const char* toCStr() {return value.c_str();}
+
     bool IsValid() {
         size_t sep = value.find("://");
         return sep != std::string::npos && sep > 0 && sep + 3 < value.size();
     }
+
+    bool IsEmpty() {return value.empty();}
 
 private:
     std::string value;

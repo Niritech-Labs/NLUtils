@@ -6,7 +6,8 @@ using namespace NLGT::DrawCommands;
 void DrawProgress::Begin() {}
 void DrawProgress::Body() {
     nk_size current = *castedBasePtr->currentValue.get();
-    nk_progress(castedBasePtr->nctx, &current, castedBasePtr->maxValue, castedBasePtr->modifyable);
+    if(castedBasePtr->active) nk_progress(castedBasePtr->nctx, &current, castedBasePtr->maxValue, castedBasePtr->modifyable);
+    else nk_progress(castedBasePtr->nctx, &current, castedBasePtr->maxValue,false);
     *castedBasePtr->currentValue.get() = (float)current;
 }
 void DrawProgress::End() {}
