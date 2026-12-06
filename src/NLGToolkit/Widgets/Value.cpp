@@ -3,7 +3,10 @@
 using namespace NLGT::Widgets;
 using namespace NLGT::DrawCommands;
 
-void DrawValue::Begin() {}
+void DrawValue::Begin(Widgets::StackContext *ctx) {
+    if(basePtr->update) basePtr->update(this->basePtr,ctx);
+    this->ctx = ctx;
+}
 void DrawValue::Body() {
     switch (castedBasePtr->valueType) {
         case Value::Type::BOOL:  

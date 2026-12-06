@@ -2,6 +2,10 @@
 
 namespace NLTextUtils {
     
+
+//`count` - specifies the maximum number of resulting elements
+//`text` - input text
+//`splitter` - separator pattern
 NLTypes::FixedList<std::string> Split(std::string& text, std::string splitter, int count) {
     if (text.empty() || splitter.empty() || count == 0) {
         NLTypes::FixedList<std::string> emptyList(1);

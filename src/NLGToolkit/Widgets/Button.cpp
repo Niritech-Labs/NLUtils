@@ -5,7 +5,9 @@ using namespace NLGT::Widgets;
 using namespace NLGT::DrawCommands;
 
 
-void DrawButton::Begin() {
+void DrawButton::Begin(Widgets::StackContext *ctx) {
+    if(basePtr->update) basePtr->update(this->basePtr,ctx);
+    this->ctx = ctx;
     if (!castedBasePtr->active) {
         struct nk_color disabledBorder;
         struct nk_color disabledText;

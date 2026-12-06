@@ -4,7 +4,10 @@ using namespace NLGT::Widgets;
 using namespace NLGT::DrawCommands;
 
 
-void DrawColorPicker::Begin() {}
+void DrawColorPicker::Begin(Widgets::StackContext *ctx) {
+    if(basePtr->update) basePtr->update(this->basePtr,ctx);
+    this->ctx = ctx;
+}
 void DrawColorPicker::Body() {
     castedBasePtr->color = nk_color_picker(castedBasePtr->nctx,castedBasePtr->color,castedBasePtr->format);
 }

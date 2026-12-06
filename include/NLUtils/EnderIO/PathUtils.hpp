@@ -78,6 +78,7 @@ public:
     bool is_directory() const {return std::filesystem::is_directory(path);}
     bool is_socket() const {return std::filesystem::is_socket(path);}
     bool is_symlink() const {return std::filesystem::is_symlink(path);}
+    Path lexically_relative(Path& base) const {return Path(path.lexically_relative(base.getPath()));}
 
     Path& canonical() {path = std::filesystem::canonical(path); return *this;}
     Path& weakly_canonical() {path = std::filesystem::weakly_canonical(path); return *this;}

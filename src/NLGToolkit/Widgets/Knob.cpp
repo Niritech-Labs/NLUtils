@@ -3,7 +3,10 @@
 using namespace NLGT::Widgets;
 using namespace NLGT::DrawCommands;
 
-void DrawKnob::Begin() {}
+void DrawKnob::Begin(Widgets::StackContext *ctx) {
+    if(basePtr->update) basePtr->update(this->basePtr,ctx);
+    this->ctx = ctx;
+}
 void DrawKnob::Body() {
     switch (castedBasePtr->knobType) {
         case Knob::Type::INT:

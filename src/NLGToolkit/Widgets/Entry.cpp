@@ -3,7 +3,9 @@
 using namespace NLGT::Widgets;
 using namespace NLGT::DrawCommands;
 
-void DrawEntry::Begin() {
+void DrawEntry::Begin(Widgets::StackContext *ctx) {
+    if(basePtr->update) basePtr->update(this->basePtr,ctx);
+    this->ctx = ctx;
     if (castedBasePtr->nctx->style.edit.normal.type == NK_STYLE_ITEM_COLOR) {
         struct nk_style_item disabled = castedBasePtr->nctx->style.edit.normal;
         disabled.data.color = NewBrightness(disabled.data.color, DISABLED_FACTOR);

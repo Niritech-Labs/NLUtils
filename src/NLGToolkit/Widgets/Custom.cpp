@@ -3,14 +3,17 @@
 using namespace NLGT::Widgets;
 using namespace NLGT::DrawCommands;
 
-void DrawCustom::Begin() {}
+void DrawCustom::Begin(Widgets::StackContext *ctx) {
+    if(basePtr->update) basePtr->update(this->basePtr,ctx);
+    this->ctx = ctx;
+}
 void DrawCustom::Body() {
     if (castedBasePtr->functional) {
         castedBasePtr->functional(castedBasePtr->nctx, castedBasePtr->data);
     }
     forel [id,bodyCommands] inside(body) {
         auto* cmds = bodyCommands.get();
-        cmds->Begin();
+        cmds->Begin(ctx);
         cmds->Body();
         cmds->End();
     }

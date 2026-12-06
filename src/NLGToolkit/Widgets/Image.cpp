@@ -3,7 +3,10 @@
 using namespace NLGT::Widgets;
 using namespace NLGT::DrawCommands;
 
-void DrawImage::Begin() {}
+void DrawImage::Begin(Widgets::StackContext *ctx) {
+    if(basePtr->update) basePtr->update(this->basePtr,ctx);
+    this->ctx = ctx;
+}
 void DrawImage::Body() {
     nk_image(castedBasePtr->nctx, castedBasePtr->image);
 }

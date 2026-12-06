@@ -14,14 +14,14 @@ using namespace NLTextUtils;
 Block::Block(std::string name) {
     this->name = name;
 }
-std::vector<std::pair<std::string,std::string>*> Block::FindParametr(std::string paramName,bool recursive) {
+std::vector<std::pair<std::string,std::string>*> Block::FindParameter(std::string paramName,bool recursive) {
     std::vector<std::pair<std::string,std::string>*> paramsFinded;
     forel& param inside(Params) {
         if (param.first == paramName) paramsFinded.push_back(&param);
     }
     if (recursive) {
         forel& block inside(cBlocks) {
-            std::vector<std::pair<std::string,std::string>*> paramsFindedRcs = block.FindParametr(paramName,true);
+            std::vector<std::pair<std::string,std::string>*> paramsFindedRcs = block.FindParameter(paramName,true);
             paramsFinded.insert(paramsFinded.end(),paramsFindedRcs.begin(),paramsFindedRcs.end());
         }
     }
@@ -48,9 +48,83 @@ void Block::AddBlock(Block& block) {
 void Block::AddParam(std::pair<std::string,std::string>& param) {
     this->Params.push_back(param);
 }
+void Block::AddParam(std::pair<std::string,std::string>&& param) {
+    this->Params.push_back(param);
+}
 void Block::SetBlocks(std::vector<Block>& blocks) {
     this->cBlocks = blocks;
 }
+
+
+std::unordered_map<std::string,std::vector<std::string>> Block::GetParamsAsVectors() {
+    std::unordered_map<std::string,std::vector<std::string>> buffer;
+    forel& param inside(this->Params) {
+        auto it = buffer.find(param.first);
+        if (it != buffer.end()) {
+            it->second.push_back(param.second);
+        }
+        else {
+            buffer[param.first] = {param.second};
+        }
+    }
+    return buffer;
+}
+
+
+std::pair<std::string,std::string>* Block::GetParam(std::string key) {
+    forel& param inside(this->Params) {
+        if (param.first == key) return &param;
+    }
+    return nullptr;
+}
+
+Block* Block::GetBlock(std::string name) {
+    forel& block inside(this->cBlocks) {
+        if (block.name == name) return &block;
+    }
+    return nullptr;
+}
+    
+    
+bool Block::ContainsParam(std::string key) {
+    int quantity = 0;
+    forel& param inside(this->Params) {
+        if (param.first == key) quantity++;
+    }
+    if (quantity == 1) return true;
+    else return false;
+}
+    
+bool Block::ContainsParams(std::string key) {
+    int quantity = 0;
+    forel& param inside(this->Params) {
+        if (param.first == key) quantity++;
+    }
+    if (quantity > 1) return true;
+    else return false;
+}
+
+    
+bool Block::ContainsBlock(std::string name) {
+    int quantity = 0;
+    forel& block inside(this->cBlocks) {
+        if (block.name == name) quantity++;
+    }
+    if (quantity == 1) return true;
+    else return false;
+}
+    
+bool Block::ContainsBlocks(std::string name) {
+    int quantity = 0;
+    forel& block inside(this->cBlocks) {
+        if (block.name == name) quantity++;
+    }
+    if (quantity > 1) return true;
+    else return false;
+}
+
+
+
 void Block::SetParams(std::vector<std::pair<std::string,std::string>>& params) {
     this->Params = params;
 }
@@ -88,6 +162,11 @@ bool Block::IsEmpty() {
     return false;
 }
 
+void Block::AddParamsFromVector(std::string key,std::vector<std::string>& values) {
+    forel& val inside(values) {
+        AddParam({key,val});
+    }
+}
 
 std::unordered_map<std::string,std::string> Block::GetParamsAsMap() {
     std::unordered_map<std::string,std::string> buffer;
@@ -133,7 +212,7 @@ std::string Block::toStr() {
     if (!Params.empty()) {
         blocks += blockPadding + "    params:\n";
         forel param inside(this->Params) {
-            blocks += blockPadding + "        "+param.first+" = "+param.second+"\n";
+            blocks += blockPadding + "        "+param.first+" <<=#=>> "+param.second+"\n";
         }
     }
 
@@ -265,11 +344,11 @@ void parseBlock_blocks(std::vector<BlockLineMeta>& lines, size_t& i, uint32_t my
                 target.AddBlock(child);
                 blockCount++;
             } 
-            else if (nlfval " = " instring(meta.content)) {
+            else if (nlfval " <<=#=>> " instring(meta.content)) {
                 if (blocksHeader) fail_blocks(meta.number, "parameter after 'blocks:' header",Logger);
                 if (!paramsHeader) fail_blocks(meta.number, "parameter without 'params:' header",Logger);
                 
-                NLTypes::FixedList<std::string> parts = NLTextUtils::Split(meta.content, " = ", 2);
+                NLTypes::FixedList<std::string> parts = NLTextUtils::Split(meta.content, " <<=#=>> ", 2);
                 std::pair<std::string, std::string> param(parts[0], parts[1]);
                 NLTextUtils::StripIn(param.first);
                 NLTextUtils::StripIn(param.second);

@@ -3,7 +3,10 @@
 using namespace NLGT::Widgets;
 using namespace NLGT::DrawCommands;
 
-void DrawProgress::Begin() {}
+void DrawProgress::Begin(Widgets::StackContext *ctx) {
+    if(basePtr->update) basePtr->update(this->basePtr,ctx);
+    this->ctx = ctx;
+}
 void DrawProgress::Body() {
     nk_size current = *castedBasePtr->currentValue.get();
     if(castedBasePtr->active) nk_progress(castedBasePtr->nctx, &current, castedBasePtr->maxValue, castedBasePtr->modifyable);

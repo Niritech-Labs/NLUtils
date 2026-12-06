@@ -1,4 +1,5 @@
 #include "../../include/NLUtils/NLGToolkit/Widgets.hpp"
+#include "../../include/NLUtils/NLGToolkit/Toolkit.hpp"
 
 
 using namespace NLGT::Widgets;
@@ -33,9 +34,9 @@ void IDManager::Unref(uint64_t id) {
 
 
 
-DrawStack::DrawStack(struct nk_context* nctx) {
+void DrawStack::Setup(struct nk_context* nctx,NLGT::AppWindow* win) {
+    this->win = win;
     this->nctx = nctx;
-    
 }
 void DrawStack::Add(Widget& widget) {
     auto it = Widgets.find(widget.id);
@@ -95,6 +96,8 @@ void DrawStack::Delete(Widget& widget) {
 
 }
 void DrawStack::Draw() {
+    ctx.winSize = win->GetCurrentWinSize();
+    this->drawCmds.Begin(&ctx);
     this->drawCmds.Body();
 }
 
@@ -124,10 +127,20 @@ void DrawCommand::DeleteAll() {
     body.clear();
     basePtr->__toDelete = true;
 }
+
+void DrawCommand::Begin(Widgets::StackContext *ctx) {
+    if(basePtr->update) basePtr->update(this->basePtr,ctx);
+    this->ctx = ctx;
+}
+
+void NLGT::Widgets::DrawStack::SetCustomData(std::shared_ptr<void> data) {
+    this->ctx.customData = data;
+}
+
 void DrawCommand::Body() {
     forel& [id,bodyCommands] inside(body) {
         auto* cmds = bodyCommands.get();
-        cmds->Begin();
+        cmds->Begin(ctx);
         cmds->Body();
         cmds->End();
     }
@@ -135,3 +148,5 @@ void DrawCommand::Body() {
 void DrawCommand::Setup(Widget* base) {
     basePtr = base;
 }
+
+

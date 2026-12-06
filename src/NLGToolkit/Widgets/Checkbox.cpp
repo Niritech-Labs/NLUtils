@@ -3,7 +3,9 @@
 using namespace NLGT::Widgets;
 using namespace NLGT::DrawCommands;
 
-void DrawCheckbox::Begin() {
+void DrawCheckbox::Begin(Widgets::StackContext *ctx) {
+    if(basePtr->update) basePtr->update(this->basePtr,ctx);
+    this->ctx = ctx;
     if (castedBasePtr->nctx->style.checkbox.normal.type == NK_STYLE_ITEM_COLOR) {
         struct nk_style_item disabled = castedBasePtr->nctx->style.checkbox.normal;
         disabled.data.color = NewBrightness(disabled.data.color, DISABLED_FACTOR);

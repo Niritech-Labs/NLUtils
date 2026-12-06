@@ -3,7 +3,9 @@
 using namespace NLGT::Widgets;
 using namespace NLGT::DrawCommands;
 
-void DrawWindow::Begin() {
+void DrawWindow::Begin(Widgets::StackContext *ctx) {
+    if(basePtr->update) basePtr->update(this->basePtr,ctx);
+    this->ctx = ctx;
     if (nk_begin(this->castedBasePtr->nctx,this->castedBasePtr->name.c_str(),this->castedBasePtr->position,this->castedBasePtr->flags)) {
         this->beginSuccesful = true;
     }
@@ -11,7 +13,7 @@ void DrawWindow::Begin() {
 void DrawWindow::Body() {
     forel [id,bodyCommands] inside(body) {
         auto* cmds = bodyCommands.get();
-        cmds->Begin();
+        cmds->Begin(ctx);
         if (this->beginSuccesful) cmds->Body();
         cmds->End();
     }

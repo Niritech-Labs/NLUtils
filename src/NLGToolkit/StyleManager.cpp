@@ -461,6 +461,7 @@ std::unordered_map<std::string,TypeBinding> Stylist::getBindings(struct nk_style
 
     //// Window
 
+    bindings["NLGT.disabled-factor"] = {nullptr};/////////////////////////////////////////------------------------------------------------------
     bindings["Window.Header.normal"] = {&style->window.header.normal, StyleParamType::ITEM};
     bindings["Window.Header.hover"] = {&style->window.header.hover, StyleParamType::ITEM};
     bindings["Window.Header.active"] = {&style->window.header.active, StyleParamType::ITEM};

@@ -3,7 +3,7 @@
 #define DRAW_REALIZATION_STANDARD(baseClass)        \
 class Draw##baseClass : public DrawCommand {        \
 public:                                             \
-    void Begin() override;                          \
+    void Begin(Widgets::StackContext* ctx) override;\
     void Body() override;                           \
     void End() override;                            \
     void Setup(Widgets::Widget* base) override;     \
@@ -14,7 +14,7 @@ private:                                            \
 #define DRAW_REALIZATION_BEGIN_CHECK(baseClass)     \
 class Draw##baseClass : public DrawCommand {        \
 public:                                             \
-    void Begin() override;                          \
+    void Begin(Widgets::StackContext* ctx) override;\
     void Body() override;                           \
     void End() override;                            \
     void Setup(Widgets::Widget* base) override;     \
@@ -26,12 +26,13 @@ private:                                            \
 #define DRAW_REALIZATION_COMPLEX(baseClass)          \
 class Draw##baseClass : public DrawCommand {        \
 public:                                             \
-    void Begin() override;                          \
+    void Begin(Widgets::StackContext* ctx) override;\
     void Body() override;                           \
     void End() override;                            \
     void Setup(Widgets::Widget* base) override;     \
 private:                                            \
     int whatDrawRequest();                          \
+    bool beginSuccesful = false;                    \
     std::vector<uint64_t> toDraw;                   \
     Widgets::baseClass* castedBasePtr = nullptr;    \
 };
@@ -61,6 +62,7 @@ namespace Widgets {
     class Combobox;
     class ColorPicker;
     class Knob;
+    struct StackContext;
 }
 
 namespace DrawCommands {
@@ -70,13 +72,15 @@ public:
     virtual bool AddCommand(uint64_t id, std::shared_ptr<DrawCommand> dc);
     virtual bool DelCommand(uint64_t id);
     virtual void DeleteAll();
-    virtual void Begin() {}
+    virtual void Begin(Widgets::StackContext* ctx);
     virtual void Body();
     virtual void End() {}
 
     virtual void Setup(Widgets::Widget* base);
     Widgets::Widget* basePtr = nullptr;
 protected:
+    
+    Widgets::StackContext *ctx;
     std::unordered_map<uint64_t,std::shared_ptr<DrawCommand>> body;
 };
 
@@ -85,8 +89,8 @@ protected:
 DRAW_REALIZATION_BEGIN_CHECK(Window)
 
 DRAW_REALIZATION_COMPLEX(Layout)
-DRAW_REALIZATION_BEGIN_CHECK(TreeSubLayout)
-DRAW_REALIZATION_BEGIN_CHECK(GroupSubLayout)
+DRAW_REALIZATION_COMPLEX(TreeSubLayout)
+DRAW_REALIZATION_COMPLEX(GroupSubLayout)
 
 DRAW_REALIZATION_STANDARD(Button)
 DRAW_REALIZATION_STANDARD(Custom)

@@ -23,7 +23,7 @@ void paramIsMeta_Parsers(Block& block, std::string& name, std::string& value, bo
     std::vector<std::string> metaWords = {"string","int","uint","float","bool","null","array","attribute"};
     if (nlfval value invector(metaWords)) {
         std::string partner = name.substr(0, name.size()-suffix.size());
-        if (!block.FindParametr(partner).empty() || !block.FindBlock(partner).empty()) {
+        if (!block.FindParameter(partner).empty() || !block.FindBlock(partner).empty()) {
             res = true;
         }
     }
@@ -94,7 +94,7 @@ void jsonToBlocks_Parsers(nlohmann::ordered_json& j, Block& parent, std::string 
         }
         parent.AddBlock(child);
         std::string metaName = key+"-o-meta";
-        if (parent.FindParametr(metaName).empty()) {
+        if (parent.FindParameter(metaName).empty()) {
             std::pair<std::string,std::string> meta = {metaName, "array"};
             parent.AddParam(meta);
         }
@@ -130,7 +130,7 @@ void jsonToBlocks_Parsers(nlohmann::ordered_json& j, Block& parent, std::string 
     parent.AddParam(param);
     if (!metaWord.empty()) {
         std::string metaName = key+"-o-meta";
-        if (parent.FindParametr(metaName).empty()) {
+        if (parent.FindParameter(metaName).empty()) {
             std::pair<std::string,std::string> meta = {metaName, metaWord};
             parent.AddParam(meta);
         }

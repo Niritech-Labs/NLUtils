@@ -4,6 +4,7 @@
 #include <memory>
 #include <vector>
 #include <functional>
+#include <memory>
 
 #define NK_INCLUDE_STANDARD_IO
 #define NK_INCLUDE_FIXED_TYPES
@@ -24,6 +25,7 @@
 
 
 
+
 #define WIDGET_SETUP_DEFAULT(Class)             \
 void Class::Setup(struct nk_context* nctx) {    \
     drawCmds = std::make_shared<Draw##Class>(); \
@@ -38,7 +40,14 @@ std::shared_ptr<Widget> Class::Get() {          \
 
 namespace NLGT {
 
+class AppWindow;
+
 namespace Widgets {
+
+struct StackContext {
+    glm::vec2 winSize;
+    std::shared_ptr<void> customData;
+};
 
 class IDManager {
 public:
@@ -58,16 +67,19 @@ class Widget;
 class DrawStack {
 public:
     NL_LOGGER_METHODS(Logger) 
-    DrawStack(struct nk_context* nctx);
+    void Setup(struct nk_context* nctx,NLGT::AppWindow* win);
     void Add(Widget& widget);
     void Delete(Widget& widget);
     void Draw();
+    void SetCustomData(std::shared_ptr<void> data);
     template <typename Wgti>
     std::shared_ptr<Wgti> GetWidget(uint64_t id);
     template <typename Wgt>
     std::shared_ptr<Wgt> GetWidget(Widget& widget);
 
 private:
+    NLGT::AppWindow* win;
+    StackContext ctx;
     NLLogger Logger;
     DrawCommands::DrawCommand drawCmds;
     struct nk_context* nctx = nullptr;
@@ -111,6 +123,8 @@ public:
 
     uint64_t id;
     uint64_t parentid = UINT64_MAX;
+
+    std::function<void(Widget*,StackContext*)> update;
 
     std::shared_ptr<DrawCommands::DrawCommand> drawCmds;
 
@@ -238,6 +252,15 @@ public:
     nk_collapse_states state = NK_MINIMIZED;
     
     std::string name = "";
+
+    void SetPosition(Widget& positionedWidget,int order);
+    void SetPosition(uint64_t positionedWidget,int order);
+
+    bool UnsetPosition(Widget& positionedWidget);
+    bool UnsetPosition(uint64_t positionedWidget);
+    void UnsetPositionAll();
+
+    std::unordered_map<uint64_t,int> positions;
 };
 
 /// GroupSubLayout 
@@ -248,6 +271,15 @@ public:
     std::shared_ptr<Widget> Get() override;
     std::string name = "";
     nk_flags flags = 0;
+
+    void SetPosition(Widget& positionedWidget,int order);
+    void SetPosition(uint64_t positionedWidget,int order);
+
+    bool UnsetPosition(Widget& positionedWidget);
+    bool UnsetPosition(uint64_t positionedWidget);
+    void UnsetPositionAll();
+
+    std::unordered_map<uint64_t,int> positions;
 };
 
 

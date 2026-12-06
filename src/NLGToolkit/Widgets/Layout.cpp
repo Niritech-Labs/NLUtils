@@ -4,7 +4,9 @@
 using namespace NLGT::Widgets;
 using namespace NLGT::DrawCommands;
 
-void DrawLayout::Begin() {
+void DrawLayout::Begin(Widgets::StackContext *ctx) {
+    if(basePtr->update) basePtr->update(this->basePtr,ctx);
+    this->ctx = ctx;
     int rs = whatDrawRequest();
 
     switch (castedBasePtr->layoutType) {
@@ -27,12 +29,12 @@ void DrawLayout::Body() {
         switch (castedBasePtr->layoutType) {
             case Layout::Type::SPACE:
                 nk_layout_space_push(castedBasePtr->nctx,nk_rect(data[0][0],data[0][1],data[1][0],data[1][1]));
-                cmds->Begin();
+                cmds->Begin(ctx);
                 cmds->Body();
                 cmds->End();
                 break;
             case Layout::Type::GRID:
-                cmds->Begin();
+                cmds->Begin(ctx);
                 cmds->Body();
                 cmds->End();
                 break;
@@ -66,7 +68,7 @@ void DrawLayout::End() {
     if (castedBasePtr->layoutType == Layout::Type::ROW) {
         forel& id inside(toDraw) {
             auto* cmds = body[id].get();
-            cmds->Begin();
+            cmds->Begin(ctx);
             cmds->Body();
             cmds->End();
         }
