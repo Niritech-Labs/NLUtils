@@ -57,7 +57,8 @@ void DrawStack::Add(Widget& widget) {
         }
     }
     else {
-        Logger.Warning("Widget is already added");
+        std::string prnt = widget.parentid != UINT64_MAX ?  std::to_string(widget.parentid) : "none";
+        Logger.Warning("Widget ["+ std::to_string(widget.id) +"] is with parent ["+prnt+"] already added");
     }
 }
 void DrawStack::Delete(Widget& widget) {
@@ -73,7 +74,7 @@ void DrawStack::Delete(Widget& widget) {
             }
         }
         else {
-            Logger.Warning("Parent Widget is not found");
+            Logger.Warning("Parent Widget ["+std::to_string(widget.parentid)+"] is not found");
         }
     }
     else {
@@ -81,7 +82,7 @@ void DrawStack::Delete(Widget& widget) {
             this->drawCmds.DelCommand(it->first);
         }
         else {
-            Logger.Warning("Widget is not found");
+            Logger.Warning("Widget ["+std::to_string(widget.id)+"] is not found");
         }
     }
     std::vector<uint64_t> toDelete;
@@ -95,6 +96,37 @@ void DrawStack::Delete(Widget& widget) {
     }
 
 }
+
+void DrawStack::Delete(uint64_t widget) {
+    auto it = Widgets.find(widget);
+    if (it == Widgets.end()) {
+        Logger.Warning("Widget ["+std::to_string(widget)+"] is not found");
+        return;
+    }
+
+    auto itp = Widgets.find(it->second->parentid);
+    if (itp == Widgets.end()) {
+        Logger.Warning("Widget ["+std::to_string(it->second->parentid)+"] parent is not found");
+        return;
+    }
+    if (it->second->parentid != UINT64_MAX) {
+        itp->second.get()->drawCmds.get()->DelCommand(widget);
+    }
+    else {
+        this->drawCmds.DelCommand(it->first);   
+    }
+    std::vector<uint64_t> toDelete;
+    forel& [id,element] inside(Widgets) {
+        if (element.get()->__toDelete) {
+            toDelete.push_back(id);
+        }
+    }
+    forel& tdId inside(toDelete) {
+        Widgets.erase(tdId);
+    }
+
+}
+
 void DrawStack::Draw() {
     ctx.winSize = win->GetCurrentWinSize();
     this->drawCmds.Begin(&ctx);
@@ -129,7 +161,7 @@ void DrawCommand::DeleteAll() {
 }
 
 void DrawCommand::Begin(Widgets::StackContext *ctx) {
-    if(basePtr->update) basePtr->update(this->basePtr,ctx);
+    if(basePtr && basePtr->update) basePtr->update(this->basePtr,ctx);
     this->ctx = ctx;
 }
 

@@ -25,6 +25,7 @@ public:
     NLPath::Path filepath;
     virtual Blocks Load() {return Blocks("bro wtf you doing?");}
     virtual bool Save(Blocks& data) {return false;}
+    bool Save(Blocks&& data) {return Save(data);}
     virtual ~ParserRealization() {}
 protected:
     friend class NLParser;

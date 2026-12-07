@@ -26,6 +26,7 @@
 
 
 
+
 #define WIDGET_SETUP_DEFAULT(Class)             \
 void Class::Setup(struct nk_context* nctx) {    \
     drawCmds = std::make_shared<Draw##Class>(); \
@@ -70,6 +71,7 @@ public:
     void Setup(struct nk_context* nctx,NLGT::AppWindow* win);
     void Add(Widget& widget);
     void Delete(Widget& widget);
+    void Delete(uint64_t widget);
     void Draw();
     void SetCustomData(std::shared_ptr<void> data);
     template <typename Wgti>
@@ -90,12 +92,22 @@ private:
 
 class Widget {
 public:
+    enum ID {
+        Parent,
+        Myself
+    };
     Widget() {
         id = IDManager::Acquire();
     }
-    Widget(uint64_t id) {
-        this->id = id;
-        IDManager::Ref(id);
+    Widget(uint64_t id,ID type) {
+        if (type = ID::Myself) {
+            this->id = id;
+            IDManager::Ref(id);
+        }
+        else {
+            id = IDManager::Acquire();
+            parentid = id;
+        }
     }
     Widget(Widget& parent) {
         id = IDManager::Acquire();

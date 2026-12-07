@@ -11,6 +11,7 @@
 #include "StyleManager.hpp"
 
 
+
 namespace NLGT {
 
 struct OPENGLConfig {
