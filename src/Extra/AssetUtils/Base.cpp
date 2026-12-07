@@ -16,13 +16,13 @@ void AssetManager::Shutdown() {
 
 
 
-void AssetManager::Setup(bool production) {
-    Logger.Setup(production,"AssetManager");
-    ColladaLoader.Setup(&Logger,production);
+void AssetManager::Setup() {
+    Logger.Setup(NL_LOGGER_PRODUCTION,"AssetManager");
+    ColladaLoader.Setup(&Logger,NL_LOGGER_PRODUCTION);
 }
-void AssetManager::Setup(bool production,GLADloadproc proc) {
-    Logger.Setup(production,"AssetManager");
-    ColladaLoader.Setup(&Logger,production);
+void AssetManager::Setup(GLADloadproc proc) {
+    Logger.Setup(NL_LOGGER_PRODUCTION,"AssetManager");
+    ColladaLoader.Setup(&Logger,NL_LOGGER_PRODUCTION);
     GLInit = true;
     if (!gladLoadGLLoader(proc)) { 
         Logger.Error("GL GLAD init failed",false);
@@ -32,6 +32,6 @@ void AssetManager::Setup(bool production,GLADloadproc proc) {
 
 
 AssetManager::AssetManager() {}
-AssetManager::AssetManager(bool pproduction,GLADloadproc proc) {
-    this->Setup(pproduction,proc);
+AssetManager::AssetManager(GLADloadproc proc) {
+    this->Setup(proc);
 }

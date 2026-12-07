@@ -5,6 +5,7 @@
 #include "Logger.hpp"
 #include <type_traits>
 #include <cstring>
+#include "Flags.hpp"
 
 using InterruptFunc = void(*)(); 
 
@@ -56,7 +57,7 @@ class NLInterruptManager {
 public:
     NL_LOGGER_METHODS(Logger)
     NLInterruptManager() {
-        Logger.Setup(true,"NLInterruptManager");
+        Logger.Setup(NL_LOGGER_PRODUCTION,"NLInterruptManager");
     }
     void SetRequest(uint16_t interfaceSlot, InterruptFunc interrupt,const char* args) {
         auto it = interrupts.find(interfaceSlot);

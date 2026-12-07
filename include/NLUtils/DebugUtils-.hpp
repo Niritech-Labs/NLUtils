@@ -9,10 +9,11 @@
 #include "Logger.hpp"
 #include "TextUtils.hpp"
 #include <replxx.hxx>
+#include "Flags.hpp"
 
 class NLInspector {
 public:
-    void Setup(bool production);
+    void Setup();
     void SetBlacklist(std::vector<std::string> bl);
     void SetWhitelist(std::vector<std::string> wl);
     void RegisterObject(void* obj,std::function<std::string()> repres__func,std::string name);

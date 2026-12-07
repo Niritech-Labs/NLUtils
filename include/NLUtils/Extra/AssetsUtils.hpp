@@ -19,6 +19,7 @@
 #define NK_INCLUDE_COMMAND_USERDATA
 #include <Nuklear.h>
 #include "../Logger.hpp"
+#include "../Flags.hpp"
 
 class COLLADALoader {
 public:
@@ -94,7 +95,7 @@ struct COLLADALoader::VertexKeyHash {
 class AssetManager {  
 public:
     AssetManager();
-    AssetManager(bool production,GLADloadproc proc);
+    AssetManager(GLADloadproc proc);
     struct ModelType {
         enum Type {PLANE,CUBE,SPHERE,CAPSULE,COLLADA,DYNAMIC} type = PLANE;
         struct Data {
@@ -150,8 +151,8 @@ public:
     ~AssetManager() {
         Shutdown();
     }
-    void Setup(bool production);
-    void Setup(bool production,GLADloadproc proc);
+    void Setup();
+    void Setup(GLADloadproc proc);
     GLuint LoadComplexShaderFromString(std::string shader,const std::string& shaderVersion);
     GLuint LoadComplexShader(const std::string& shaderPath, const std::string& baseDir,const std::string& shaderVersion);
     void UnloadComplexShader(GLuint shader);

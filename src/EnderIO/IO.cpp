@@ -4,6 +4,7 @@
 #include <fstream> 
 #include <cerrno>
 #include <cstring>
+
 using namespace EnderIO;
 
 
@@ -32,8 +33,8 @@ bool ParserRealization::write(std::string data) {
     
 }
 
-void NLParser::Setup(bool production) {
-    Logger.Setup(production,"NLParser");
+void NLParser::Setup() {
+    Logger.Setup(NL_LOGGER_PRODUCTION,"NLParser");
 }
 void NLParser::AddParserRealization(std::string key,std::shared_ptr<ParserRealization> realization) {
     auto it = this->rls.find(key);

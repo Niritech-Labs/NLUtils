@@ -34,7 +34,7 @@ NLGT::AppWindowContext* NLGT::AppWindow::Init(AppWindowConfig config) {
     }
 
 
-    ctx.assets.Setup(!Config.debug,(GLADloadproc)glfwGetProcAddress);
+    ctx.assets.Setup((GLADloadproc)glfwGetProcAddress);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
         
 

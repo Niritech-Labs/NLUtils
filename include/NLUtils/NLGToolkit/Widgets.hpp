@@ -22,6 +22,8 @@
 #include "../Extra/Lang.hpp"
 #include "Widgets/DrawCommands.hpp"
 #include <glm/glm.hpp>
+#include "../Flags.hpp"
+#include <source_location>
 
 
 
@@ -96,10 +98,11 @@ public:
         Parent,
         Myself
     };
-    Widget() {
+    Widget(NLGT_DEBUG_ARG) {
         id = IDManager::Acquire();
+        NLGT_DEBUG_ACTION_WIDGET
     }
-    Widget(uint64_t id,ID type) {
+    Widget(uint64_t id,ID type NLGT_DEBUG_ARGM) {
         if (type = ID::Myself) {
             this->id = id;
             IDManager::Ref(id);
@@ -108,20 +111,24 @@ public:
             id = IDManager::Acquire();
             parentid = id;
         }
+        NLGT_DEBUG_ACTION_WIDGET
     }
-    Widget(Widget& parent) {
+    Widget(Widget& parent NLGT_DEBUG_ARGM) {
         id = IDManager::Acquire();
         parentid = parent.id;
+        NLGT_DEBUG_ACTION_WIDGET
     }
-    Widget(Widget& parent, uint64_t id) {
+    Widget(Widget& parent, uint64_t id NLGT_DEBUG_ARGM) {
         this->id = id;
         parentid = parent.id;
         IDManager::Ref(id);
+        NLGT_DEBUG_ACTION_WIDGET
     }
-    Widget(uint64_t parentid, uint64_t id) {
+    Widget(uint64_t parentid, uint64_t id NLGT_DEBUG_ARGM) {
         this->id = id;
         this->parentid = parentid;
         IDManager::Ref(id);
+        NLGT_DEBUG_ACTION_WIDGET
     }
     Widget(const Widget& other) {
         id = other.id;
@@ -152,6 +159,7 @@ public:
         return std::make_shared<Widget>(*this);
     }
 
+    NLGT_DEBUG_FIELD
     bool __toDelete = false;
 };
 

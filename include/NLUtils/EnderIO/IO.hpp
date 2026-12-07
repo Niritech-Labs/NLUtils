@@ -10,6 +10,7 @@
 #include <json.hpp>
 #include <pugixml.hpp>
 #include "../Logger.hpp"
+#include "../Flags.hpp"
 
 namespace EnderIO {
 
@@ -56,7 +57,7 @@ public:
 class NLParser {
 public:
     NL_LOGGER_METHODS(Logger) 
-    void Setup(bool production = true);
+    void Setup();
     void AddParserRealization(std::string key,std::shared_ptr<ParserRealization> realization);
     std::shared_ptr<ParserRealization> BindParser(std::string key,NLPath::Path filepath);
 private:

@@ -35,6 +35,7 @@ void IDManager::Unref(uint64_t id) {
 
 
 void DrawStack::Setup(struct nk_context* nctx,NLGT::AppWindow* win) {
+    Logger.Setup(NL_LOGGER_PRODUCTION,"DrawStack");
     this->win = win;
     this->nctx = nctx;
 }
@@ -49,7 +50,7 @@ void DrawStack::Add(Widget& widget) {
                 pt_it->second.get()->drawCmds.get()->AddCommand(widget.id,Widgets[widget.id].get()->drawCmds);
             }
             else {
-                Logger.Warning("Parent ["+ std::to_string(widget.id) +"] is not found");
+                Logger.Warning("Parent ["+ std::to_string(widget.id) +"] is not found",NLGT_DEBUG_ACTION_STACK(widget));
             }
         }
         else {
@@ -58,7 +59,7 @@ void DrawStack::Add(Widget& widget) {
     }
     else {
         std::string prnt = widget.parentid != UINT64_MAX ?  std::to_string(widget.parentid) : "none";
-        Logger.Warning("Widget ["+ std::to_string(widget.id) +"] is with parent ["+prnt+"] already added");
+        Logger.Warning("Widget ["+ std::to_string(widget.id) +"] is with parent ["+prnt+"] already added",NLGT_DEBUG_ACTION_STACK(widget));
     }
 }
 void DrawStack::Delete(Widget& widget) {
@@ -70,11 +71,11 @@ void DrawStack::Delete(Widget& widget) {
                 itp->second.get()->drawCmds.get()->DelCommand(widget.id);
             }
             else {
-                Logger.Warning("Widget is not found");
+                Logger.Warning("Widget is not found",NLGT_DEBUG_ACTION_STACK(widget));
             }
         }
         else {
-            Logger.Warning("Parent Widget ["+std::to_string(widget.parentid)+"] is not found");
+            Logger.Warning("Parent Widget ["+std::to_string(widget.parentid)+"] is not found",NLGT_DEBUG_ACTION_STACK(widget));
         }
     }
     else {
@@ -82,7 +83,7 @@ void DrawStack::Delete(Widget& widget) {
             this->drawCmds.DelCommand(it->first);
         }
         else {
-            Logger.Warning("Widget ["+std::to_string(widget.id)+"] is not found");
+            Logger.Warning("Widget ["+std::to_string(widget.id)+"] is not found",NLGT_DEBUG_ACTION_STACK(widget));
         }
     }
     std::vector<uint64_t> toDelete;

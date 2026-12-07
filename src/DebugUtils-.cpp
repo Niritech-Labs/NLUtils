@@ -1,8 +1,7 @@
 #include "../include/NLUtils/DebugUtils-.hpp"
 
-
-void NLInspector::Setup(bool production) {
-    Logger.Setup(production, "Inspector");
+void NLInspector::Setup() {
+    Logger.Setup(NL_LOGGER_PRODUCTION, "Inspector");
     NLInspector::____on_critical_exit____(this);
     ReplXX.set_max_history_size(128);
     ReplXX.set_complete_on_empty(true);
