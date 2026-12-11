@@ -7,41 +7,43 @@ int nl_combo(struct nk_context *ctx, std::vector<std::string>& options, int coun
 void DrawCombobox::Begin(Widgets::StackContext *ctx) {
     if(basePtr->update) basePtr->update(this->basePtr,ctx);
     this->ctx = ctx;
-    if (castedBasePtr->nctx->style.combo.normal.type == NK_STYLE_ITEM_COLOR) {
-        struct nk_style_item disabled = castedBasePtr->nctx->style.combo.normal;
-        disabled.data.color = NewBrightness(disabled.data.color, DISABLED_FACTOR);
+    if (!castedBasePtr->active) {
+        if (castedBasePtr->nctx->style.combo.normal.type == NK_STYLE_ITEM_COLOR) {
+            struct nk_style_item disabled = castedBasePtr->nctx->style.combo.normal;
+            disabled.data.color = NewBrightness(disabled.data.color, DISABLED_FACTOR);
 
-        nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.normal, disabled);
-        nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.hover,  disabled);
-        nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.active, disabled);
+            nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.normal, disabled);
+            nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.hover,  disabled);
+            nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.active, disabled);
+        }
+
+        if (castedBasePtr->nctx->style.combo.button.normal.type == NK_STYLE_ITEM_COLOR) {
+            struct nk_style_item btnDisabled = castedBasePtr->nctx->style.combo.button.normal;
+            btnDisabled.data.color = NewBrightness(btnDisabled.data.color, DISABLED_FACTOR);
+
+            nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.button.normal, btnDisabled);
+            nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.button.hover,  btnDisabled);
+            nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.button.active, btnDisabled);
+        }
+
+        struct nk_color textDisabled = NewBrightness(castedBasePtr->nctx->style.combo.label_normal, DISABLED_FACTOR);
+        struct nk_color borderDisabled = NewBrightness(castedBasePtr->nctx->style.combo.border_color, DISABLED_FACTOR);
+        struct nk_color symDisabled = NewBrightness(castedBasePtr->nctx->style.combo.symbol_normal, DISABLED_FACTOR);
+        struct nk_color btnTextDisabled = NewBrightness(castedBasePtr->nctx->style.combo.button.text_normal, DISABLED_FACTOR);
+
+        nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.border_color, borderDisabled);
+        nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.label_normal, textDisabled);
+        nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.label_hover,  textDisabled);
+        nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.label_active, textDisabled);
+
+        nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.symbol_normal, symDisabled);
+        nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.symbol_hover,  symDisabled);
+        nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.symbol_active, symDisabled);
+
+        nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.button.text_normal, btnTextDisabled);
+        nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.button.text_hover,  btnTextDisabled);
+        nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.button.text_active, btnTextDisabled);
     }
-
-    if (castedBasePtr->nctx->style.combo.button.normal.type == NK_STYLE_ITEM_COLOR) {
-        struct nk_style_item btnDisabled = castedBasePtr->nctx->style.combo.button.normal;
-        btnDisabled.data.color = NewBrightness(btnDisabled.data.color, DISABLED_FACTOR);
-
-        nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.button.normal, btnDisabled);
-        nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.button.hover,  btnDisabled);
-        nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.button.active, btnDisabled);
-    }
-
-    struct nk_color textDisabled = NewBrightness(castedBasePtr->nctx->style.combo.label_normal, DISABLED_FACTOR);
-    struct nk_color borderDisabled = NewBrightness(castedBasePtr->nctx->style.combo.border_color, DISABLED_FACTOR);
-    struct nk_color symDisabled = NewBrightness(castedBasePtr->nctx->style.combo.symbol_normal, DISABLED_FACTOR);
-    struct nk_color btnTextDisabled = NewBrightness(castedBasePtr->nctx->style.combo.button.text_normal, DISABLED_FACTOR);
-
-    nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.border_color, borderDisabled);
-    nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.label_normal, textDisabled);
-    nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.label_hover,  textDisabled);
-    nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.label_active, textDisabled);
-
-    nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.symbol_normal, symDisabled);
-    nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.symbol_hover,  symDisabled);
-    nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.symbol_active, symDisabled);
-
-    nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.button.text_normal, btnTextDisabled);
-    nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.button.text_hover,  btnTextDisabled);
-    nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.combo.button.text_active, btnTextDisabled);
 
 }
 void DrawCombobox::Body() {
@@ -54,27 +56,29 @@ void DrawCombobox::Body() {
     );
 }
 void DrawCombobox::End() {
-    nk_style_pop_color(castedBasePtr->nctx);
-    nk_style_pop_color(castedBasePtr->nctx);
-    nk_style_pop_color(castedBasePtr->nctx);
-    nk_style_pop_color(castedBasePtr->nctx);
-    nk_style_pop_color(castedBasePtr->nctx);
-    nk_style_pop_color(castedBasePtr->nctx);
-    nk_style_pop_color(castedBasePtr->nctx);
-    nk_style_pop_color(castedBasePtr->nctx);
-    nk_style_pop_color(castedBasePtr->nctx);
-    nk_style_pop_color(castedBasePtr->nctx);
+    if (!castedBasePtr->active) {
+        nk_style_pop_color(castedBasePtr->nctx);
+        nk_style_pop_color(castedBasePtr->nctx);
+        nk_style_pop_color(castedBasePtr->nctx);
+        nk_style_pop_color(castedBasePtr->nctx);
+        nk_style_pop_color(castedBasePtr->nctx);
+        nk_style_pop_color(castedBasePtr->nctx);
+        nk_style_pop_color(castedBasePtr->nctx);
+        nk_style_pop_color(castedBasePtr->nctx);
+        nk_style_pop_color(castedBasePtr->nctx);
+        nk_style_pop_color(castedBasePtr->nctx);
 
-    if (castedBasePtr->nctx->style.combo.button.normal.type == NK_STYLE_ITEM_COLOR) {
-        nk_style_pop_style_item(castedBasePtr->nctx);
-        nk_style_pop_style_item(castedBasePtr->nctx);
-        nk_style_pop_style_item(castedBasePtr->nctx);
-    }
+        if (castedBasePtr->nctx->style.combo.button.normal.type == NK_STYLE_ITEM_COLOR) {
+            nk_style_pop_style_item(castedBasePtr->nctx);
+            nk_style_pop_style_item(castedBasePtr->nctx);
+            nk_style_pop_style_item(castedBasePtr->nctx);
+        }
 
-    if (castedBasePtr->nctx->style.combo.normal.type == NK_STYLE_ITEM_COLOR) {
-        nk_style_pop_style_item(castedBasePtr->nctx);
-        nk_style_pop_style_item(castedBasePtr->nctx);
-        nk_style_pop_style_item(castedBasePtr->nctx);
+        if (castedBasePtr->nctx->style.combo.normal.type == NK_STYLE_ITEM_COLOR) {
+            nk_style_pop_style_item(castedBasePtr->nctx);
+            nk_style_pop_style_item(castedBasePtr->nctx);
+            nk_style_pop_style_item(castedBasePtr->nctx);
+        }
     }
 }
 void DrawCombobox::Setup(Widget* base) {

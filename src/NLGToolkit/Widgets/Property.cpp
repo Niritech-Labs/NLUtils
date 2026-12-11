@@ -6,6 +6,7 @@ using namespace NLGT::DrawCommands;
 void DrawProperty::Begin(Widgets::StackContext *ctx) {
     if(basePtr->update) basePtr->update(this->basePtr,ctx);
     this->ctx = ctx;
+    if (!castedBasePtr->active) {
     if (castedBasePtr->nctx->style.property.normal.type == NK_STYLE_ITEM_COLOR) {
         struct nk_style_item disabled = castedBasePtr->nctx->style.property.normal;
         disabled.data.color = NewBrightness(disabled.data.color, DISABLED_FACTOR);
@@ -49,7 +50,10 @@ void DrawProperty::Begin(Widgets::StackContext *ctx) {
     nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.property.dec_button.text_normal, decTextDisabled);
     nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.property.dec_button.text_hover, decTextDisabled);
     nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.property.dec_button.text_active, decTextDisabled);
+    }
 }
+
+
 void DrawProperty::Body() {
     switch (castedBasePtr->propertyType) {
         case Property::Type::INT:
@@ -70,6 +74,7 @@ void DrawProperty::Body() {
     }
 }
 void DrawProperty::End() {
+    if (!castedBasePtr->active) {
     nk_style_pop_color(castedBasePtr->nctx);
     nk_style_pop_color(castedBasePtr->nctx);
     nk_style_pop_color(castedBasePtr->nctx);
@@ -97,6 +102,7 @@ void DrawProperty::End() {
         nk_style_pop_style_item(castedBasePtr->nctx);
         nk_style_pop_style_item(castedBasePtr->nctx);
         nk_style_pop_style_item(castedBasePtr->nctx);
+    }
     }
 }
 void DrawProperty::Setup(Widget* base) {

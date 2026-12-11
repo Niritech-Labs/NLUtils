@@ -35,11 +35,13 @@ void DrawTreeSubLayout::Begin(Widgets::StackContext *ctx) {
     
 }
 void DrawTreeSubLayout::Body() {
-    forel& id inside(toDraw) {
-        auto* cmds = body[id].get();
-        cmds->Begin(ctx);
-        if (this->beginSuccesful) cmds->Body();
-        cmds->End();
+    if (this->beginSuccesful) {
+        forel& id inside(toDraw) {
+            auto* cmds = body[id].get();
+            cmds->Begin(ctx);
+            cmds->Body();
+            cmds->End();
+        }
     }
 }
 void DrawTreeSubLayout::End() {
@@ -47,7 +49,7 @@ void DrawTreeSubLayout::End() {
         nk_tree_pop(castedBasePtr->nctx);
         this->beginSuccesful = false;
     }
-   
+    toDraw.clear();
 }
 void DrawTreeSubLayout::Setup(Widget* base) {
     castedBasePtr = dynamic_cast<TreeSubLayout*>(base);
@@ -124,7 +126,7 @@ void DrawGroupSubLayout::End() {
         nk_group_end(castedBasePtr->nctx);
         this->beginSuccesful = false;
     }
-   
+    toDraw.clear();
 }
 void DrawGroupSubLayout::Setup(Widget* base) {
     castedBasePtr = dynamic_cast<GroupSubLayout*>(base);

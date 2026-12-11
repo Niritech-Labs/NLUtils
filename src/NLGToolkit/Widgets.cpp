@@ -8,8 +8,11 @@ using namespace NLGT::DrawCommands;
 uint64_t IDManager::next = 1;
 std::vector<uint64_t> IDManager::free;
 std::unordered_map<uint64_t,uint32_t> IDManager::refs;
+NLLogger IDManager::Logger;
+
 
 uint64_t IDManager::Acquire() {
+    Logger.Setup(NL_LOGGER_PRODUCTION,"Widget ID Manager");
     uint64_t id;
     if (free.empty()) {
         id = next++;
@@ -18,12 +21,17 @@ uint64_t IDManager::Acquire() {
         free.pop_back();
     }
     refs[id] = 1;
+    Logger.Info("ID Acqured",NLLogger::GRAY_B,false,"id:"+std::to_string(id));
     return id;
 }
 void IDManager::Ref(uint64_t id) {
+    Logger.Setup(NL_LOGGER_PRODUCTION,"Widget ID Manager");
+    Logger.Info("ID Referenced",NLLogger::GRAY_B,false,"id:"+std::to_string(id));
     refs[id]++;
 }
 void IDManager::Unref(uint64_t id) {
+    Logger.Setup(NL_LOGGER_PRODUCTION,"Widget ID Manager");
+    Logger.Info("ID Unreferenced",NLLogger::GRAY_B,false,"id:"+std::to_string(id));
     auto it = refs.find(id);
     if (it == refs.end()) return;
     if (--it->second == 0) {
@@ -38,6 +46,7 @@ void DrawStack::Setup(struct nk_context* nctx,NLGT::AppWindow* win) {
     Logger.Setup(NL_LOGGER_PRODUCTION,"DrawStack");
     this->win = win;
     this->nctx = nctx;
+    this->ctx.Logger = &Logger;
 }
 void DrawStack::Add(Widget& widget) {
     auto it = Widgets.find(widget.id);
@@ -50,7 +59,7 @@ void DrawStack::Add(Widget& widget) {
                 pt_it->second.get()->drawCmds.get()->AddCommand(widget.id,Widgets[widget.id].get()->drawCmds);
             }
             else {
-                Logger.Warning("Parent ["+ std::to_string(widget.id) +"] is not found",NLGT_DEBUG_ACTION_STACK(widget));
+                Logger.Warning("Parent ["+ std::to_string(widget.parentid) +"] is not found" NLGT_DEBUG_ACTION_STACK(widget));
             }
         }
         else {
@@ -59,7 +68,7 @@ void DrawStack::Add(Widget& widget) {
     }
     else {
         std::string prnt = widget.parentid != UINT64_MAX ?  std::to_string(widget.parentid) : "none";
-        Logger.Warning("Widget ["+ std::to_string(widget.id) +"] is with parent ["+prnt+"] already added",NLGT_DEBUG_ACTION_STACK(widget));
+        Logger.Warning("Widget ["+ std::to_string(widget.id) +"] is with parent ["+prnt+"] already added" NLGT_DEBUG_ACTION_STACK(widget));
     }
 }
 void DrawStack::Delete(Widget& widget) {
@@ -71,11 +80,11 @@ void DrawStack::Delete(Widget& widget) {
                 itp->second.get()->drawCmds.get()->DelCommand(widget.id);
             }
             else {
-                Logger.Warning("Widget is not found",NLGT_DEBUG_ACTION_STACK(widget));
+                Logger.Warning("Widget is not found" NLGT_DEBUG_ACTION_STACK(widget));
             }
         }
         else {
-            Logger.Warning("Parent Widget ["+std::to_string(widget.parentid)+"] is not found",NLGT_DEBUG_ACTION_STACK(widget));
+            Logger.Warning("Parent Widget ["+std::to_string(widget.parentid)+"] is not found" NLGT_DEBUG_ACTION_STACK(widget));
         }
     }
     else {
@@ -83,7 +92,7 @@ void DrawStack::Delete(Widget& widget) {
             this->drawCmds.DelCommand(it->first);
         }
         else {
-            Logger.Warning("Widget ["+std::to_string(widget.id)+"] is not found",NLGT_DEBUG_ACTION_STACK(widget));
+            Logger.Warning("Widget ["+std::to_string(widget.id)+"] is not found" NLGT_DEBUG_ACTION_STACK(widget));
         }
     }
     std::vector<uint64_t> toDelete;

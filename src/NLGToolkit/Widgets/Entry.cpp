@@ -6,6 +6,8 @@ using namespace NLGT::DrawCommands;
 void DrawEntry::Begin(Widgets::StackContext *ctx) {
     if(basePtr->update) basePtr->update(this->basePtr,ctx);
     this->ctx = ctx;
+
+    if (!castedBasePtr->active) {
     if (castedBasePtr->nctx->style.edit.normal.type == NK_STYLE_ITEM_COLOR) {
         struct nk_style_item disabled = castedBasePtr->nctx->style.edit.normal;
         disabled.data.color = NewBrightness(disabled.data.color, DISABLED_FACTOR);
@@ -27,6 +29,7 @@ void DrawEntry::Begin(Widgets::StackContext *ctx) {
     nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.edit.cursor_hover, cursorHidden);
     nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.edit.cursor_text_normal, textDisabled);
     nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.edit.cursor_text_hover, textDisabled);
+    }
 
 }
 void DrawEntry::Body() {
@@ -41,11 +44,12 @@ void DrawEntry::Body() {
         if ((result & NK_EDIT_DEACTIVATED) && castedBasePtr->Deactivated) castedBasePtr->Deactivated(castedBasePtr);
         if ((result & NK_EDIT_COMMITED) && castedBasePtr->Commited) castedBasePtr->Commited(castedBasePtr);
     }
-    if (castedBasePtr->active) {
+    else {
         nk_edit_string_zero_terminated(castedBasePtr->nctx, NK_EDIT_READ_ONLY, castedBasePtr->text->data(), castedBasePtr->lenth, castedBasePtr->filter);
     }
 }
 void DrawEntry::End() {
+    if (!castedBasePtr->active) {
     nk_style_pop_color(castedBasePtr->nctx);
     nk_style_pop_color(castedBasePtr->nctx);
     nk_style_pop_color(castedBasePtr->nctx);
@@ -59,6 +63,7 @@ void DrawEntry::End() {
         nk_style_pop_style_item(castedBasePtr->nctx);
         nk_style_pop_style_item(castedBasePtr->nctx);
         nk_style_pop_style_item(castedBasePtr->nctx);
+    }
     }
 }
 void DrawEntry::Setup(Widget* base) {

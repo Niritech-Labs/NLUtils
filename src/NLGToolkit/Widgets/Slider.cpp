@@ -6,33 +6,35 @@ using namespace NLGT::DrawCommands;
 void DrawSlider::Begin(Widgets::StackContext *ctx) {
     if(basePtr->update) basePtr->update(this->basePtr,ctx);
     this->ctx = ctx;
-    if (castedBasePtr->nctx->style.slider.normal.type == NK_STYLE_ITEM_COLOR) {
-        struct nk_style_item disabled = castedBasePtr->nctx->style.slider.normal;
-        disabled.data.color = NewBrightness(disabled.data.color, DISABLED_FACTOR);
+    if (!castedBasePtr->active) {
+        if (castedBasePtr->nctx->style.slider.normal.type == NK_STYLE_ITEM_COLOR) {
+            struct nk_style_item disabled = castedBasePtr->nctx->style.slider.normal;
+            disabled.data.color = NewBrightness(disabled.data.color, DISABLED_FACTOR);
 
-        nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.slider.normal, disabled);
-        nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.slider.hover, disabled);
-        nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.slider.active, disabled);
+            nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.slider.normal, disabled);
+            nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.slider.hover, disabled);
+            nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.slider.active, disabled);
+        }
+
+        if (castedBasePtr->nctx->style.slider.cursor_normal.type == NK_STYLE_ITEM_COLOR) {
+            struct nk_style_item cursorDisabled = castedBasePtr->nctx->style.slider.cursor_normal;
+            cursorDisabled.data.color = NewBrightness(cursorDisabled.data.color, DISABLED_FACTOR);
+
+            nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.slider.cursor_normal, cursorDisabled);
+            nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.slider.cursor_hover, cursorDisabled);
+            nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.slider.cursor_active, cursorDisabled);
+        }
+
+        struct nk_color borderDisabled = NewBrightness(castedBasePtr->nctx->style.slider.border_color, DISABLED_FACTOR);
+        struct nk_color barNormalDisabled = NewBrightness(castedBasePtr->nctx->style.slider.bar_normal, DISABLED_FACTOR);
+        struct nk_color barFilledDisabled = NewBrightness(castedBasePtr->nctx->style.slider.bar_filled, DISABLED_FACTOR);
+
+        nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.slider.border_color, borderDisabled);
+        nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.slider.bar_normal, barNormalDisabled);
+        nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.slider.bar_hover, barNormalDisabled);
+        nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.slider.bar_active, barNormalDisabled);
+        nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.slider.bar_filled, barFilledDisabled);
     }
-
-    if (castedBasePtr->nctx->style.slider.cursor_normal.type == NK_STYLE_ITEM_COLOR) {
-        struct nk_style_item cursorDisabled = castedBasePtr->nctx->style.slider.cursor_normal;
-        cursorDisabled.data.color = NewBrightness(cursorDisabled.data.color, DISABLED_FACTOR);
-
-        nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.slider.cursor_normal, cursorDisabled);
-        nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.slider.cursor_hover, cursorDisabled);
-        nk_style_push_style_item(castedBasePtr->nctx, &castedBasePtr->nctx->style.slider.cursor_active, cursorDisabled);
-    }
-
-    struct nk_color borderDisabled = NewBrightness(castedBasePtr->nctx->style.slider.border_color, DISABLED_FACTOR);
-    struct nk_color barNormalDisabled = NewBrightness(castedBasePtr->nctx->style.slider.bar_normal, DISABLED_FACTOR);
-    struct nk_color barFilledDisabled = NewBrightness(castedBasePtr->nctx->style.slider.bar_filled, DISABLED_FACTOR);
-
-    nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.slider.border_color, borderDisabled);
-    nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.slider.bar_normal, barNormalDisabled);
-    nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.slider.bar_hover, barNormalDisabled);
-    nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.slider.bar_active, barNormalDisabled);
-    nk_style_push_color(castedBasePtr->nctx, &castedBasePtr->nctx->style.slider.bar_filled, barFilledDisabled);
 }
 void DrawSlider::Body() {
     switch (castedBasePtr->sliderType) {
@@ -54,22 +56,24 @@ void DrawSlider::Body() {
     }
 }
 void DrawSlider::End() {
-    nk_style_pop_color(castedBasePtr->nctx);
-    nk_style_pop_color(castedBasePtr->nctx);
-    nk_style_pop_color(castedBasePtr->nctx);
-    nk_style_pop_color(castedBasePtr->nctx);
-    nk_style_pop_color(castedBasePtr->nctx);
+    if (!castedBasePtr->active) {
+        nk_style_pop_color(castedBasePtr->nctx);
+        nk_style_pop_color(castedBasePtr->nctx);
+        nk_style_pop_color(castedBasePtr->nctx);
+        nk_style_pop_color(castedBasePtr->nctx);
+        nk_style_pop_color(castedBasePtr->nctx);
 
-    if (castedBasePtr->nctx->style.slider.cursor_normal.type == NK_STYLE_ITEM_COLOR) {
-        nk_style_pop_style_item(castedBasePtr->nctx);
-        nk_style_pop_style_item(castedBasePtr->nctx);
-        nk_style_pop_style_item(castedBasePtr->nctx);
-    }
+        if (castedBasePtr->nctx->style.slider.cursor_normal.type == NK_STYLE_ITEM_COLOR) {
+            nk_style_pop_style_item(castedBasePtr->nctx);
+            nk_style_pop_style_item(castedBasePtr->nctx);
+            nk_style_pop_style_item(castedBasePtr->nctx);
+        }
 
-    if (castedBasePtr->nctx->style.slider.normal.type == NK_STYLE_ITEM_COLOR) {
-        nk_style_pop_style_item(castedBasePtr->nctx);
-        nk_style_pop_style_item(castedBasePtr->nctx);
-        nk_style_pop_style_item(castedBasePtr->nctx);
+        if (castedBasePtr->nctx->style.slider.normal.type == NK_STYLE_ITEM_COLOR) {
+            nk_style_pop_style_item(castedBasePtr->nctx);
+            nk_style_pop_style_item(castedBasePtr->nctx);
+            nk_style_pop_style_item(castedBasePtr->nctx);
+        }
     }
 }
 void DrawSlider::Setup(Widget* base) {

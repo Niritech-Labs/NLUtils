@@ -32,6 +32,8 @@ target_include_directories(NLUtils PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
+target_compile_definitions(NLUtils PUBLIC $<$<CONFIG:Debug>:NL_DEBUG>)
+
 if(NLUTILS_REPLXX_INCLUDE_DIR STREQUAL "internal")
     add_subdirectory(libs/replxx-0.0.4 ${CMAKE_CURRENT_BINARY_DIR}/replxx_build)
     target_include_directories(NLUtils PUBLIC

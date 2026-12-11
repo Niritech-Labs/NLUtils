@@ -6,6 +6,8 @@ add_library(NLUtils SHARED
     src/Cmd.cpp
 )
 
+target_compile_definitions(NLUtils PUBLIC $<$<CONFIG:Debug>:NL_DEBUG>)
+
 
 
 add_subdirectory(libs/replxx-0.0.4 ${CMAKE_CURRENT_BINARY_DIR}/replxx_build EXCLUDE_FROM_ALL)

@@ -26,7 +26,7 @@
 #include <source_location>
 
 
-
+#define NL_ANTICOPY(Class) //Class(const Class&) = delete;
 
 
 #define WIDGET_SETUP_DEFAULT(Class)             \
@@ -50,6 +50,7 @@ namespace Widgets {
 struct StackContext {
     glm::vec2 winSize;
     std::shared_ptr<void> customData;
+    NLLogger* Logger = nullptr;
 };
 
 class IDManager {
@@ -57,7 +58,9 @@ public:
     static uint64_t Acquire();
     static void Ref(uint64_t id);
     static void Unref(uint64_t id);
+    
 private:
+    static NLLogger Logger;
     static uint64_t next;
     static std::vector<uint64_t> free;
     static std::unordered_map<uint64_t,uint32_t> refs;
@@ -90,32 +93,37 @@ private:
     std::unordered_map<uint64_t,std::shared_ptr<Widget>> Widgets;
 };
 
-
+enum IDType {
+    ID,
+    ParentID
+};
 
 class Widget {
 public:
-    enum ID {
-        Parent,
-        Myself
-    };
     Widget(NLGT_DEBUG_ARG) {
         id = IDManager::Acquire();
         NLGT_DEBUG_ACTION_WIDGET
     }
-    Widget(uint64_t id,ID type NLGT_DEBUG_ARGM) {
-        if (type = ID::Myself) {
+    Widget(uint64_t id,IDType typ NLGT_DEBUG_ARGM) {
+        if (typ == IDType::ID) {
             this->id = id;
             IDManager::Ref(id);
         }
-        else {
-            id = IDManager::Acquire();
-            parentid = id;
+        else if (typ == IDType::ParentID) {
+            this->parentid = id;
+            this->id = IDManager::Acquire();
         }
         NLGT_DEBUG_ACTION_WIDGET
     }
-    Widget(Widget& parent NLGT_DEBUG_ARGM) {
-        id = IDManager::Acquire();
-        parentid = parent.id;
+    Widget(Widget& parent,IDType typ NLGT_DEBUG_ARGM) {
+        if (typ == IDType::ID) {
+            this->parentid = parent.id;
+            this->id = IDManager::Acquire();
+        }
+        else if (typ == IDType::ParentID) {
+            this->parentid = parent.parentid;
+            this->id = IDManager::Acquire();
+        }
         NLGT_DEBUG_ACTION_WIDGET
     }
     Widget(Widget& parent, uint64_t id NLGT_DEBUG_ARGM) {
@@ -133,6 +141,7 @@ public:
     Widget(const Widget& other) {
         id = other.id;
         parentid = other.parentid;
+        update = other.update;
         __toDelete = false;
         IDManager::Ref(id);
     }
@@ -209,10 +218,11 @@ std::shared_ptr<Wgt> DrawStack::GetWidget(Widget& widget) {
 class Window : public Widget {
 public:
     using Widget::Widget;
+    NL_ANTICOPY(Window)
     void Setup(struct nk_context* nctx) override;
     std::shared_ptr<Widget> Get() override;
     std::string name;
-    nk_flags flags;
+    nk_flags flags = 0;
     struct nk_rect position;
 };
 
@@ -221,6 +231,7 @@ public:
 class Layout : public Widget {
 public:
     using Widget::Widget;
+    NL_ANTICOPY(Layout)
     void Setup(struct nk_context* nctx) override;
     std::shared_ptr<Widget> Get() override;
     //type of layout
@@ -228,7 +239,7 @@ public:
         GRID,
         SPACE,
         ROW
-    } layoutType;
+    } layoutType = Type::ROW;
     //space
     void SetPosition(Widget& positionedWidget,struct nk_rect pos);
     //row dynamic
@@ -254,7 +265,7 @@ public:
     //internal data
     std::unordered_map<uint64_t,glm::mat3x4> positions;
     //height of layout
-    float height;
+    float height = 40;
     //Either NK_DYNAMIC for window ratio or NK_STATIC for fixed size columns (only space)
     nk_layout_format posFormat;
 };
@@ -263,6 +274,7 @@ public:
 class TreeSubLayout : public Widget {
 public:
     using Widget::Widget;
+    NL_ANTICOPY(TreeSubLayout)
     void Setup(struct nk_context* nctx) override;
     std::shared_ptr<Widget> Get() override;
 
@@ -287,6 +299,7 @@ public:
 class GroupSubLayout : public Widget {
 public:
     using Widget::Widget;
+    NL_ANTICOPY(GroupSubLayout)
     void Setup(struct nk_context* nctx) override;
     std::shared_ptr<Widget> Get() override;
     std::string name = "";
@@ -309,6 +322,7 @@ public:
 class Custom : public Widget {
 public:
     using Widget::Widget;
+    NL_ANTICOPY(Custom)
     void Setup(struct nk_context* nctx) override;
     std::shared_ptr<Widget> Get() override;
 
@@ -343,6 +357,7 @@ struct RadioGroup {
 class Button : public Widget {
 public:
     using Widget::Widget;
+    NL_ANTICOPY(Button)
     void Setup(struct nk_context* nctx) override;
     std::shared_ptr<Widget> Get() override;
 
@@ -350,7 +365,7 @@ public:
         RADIO,
         BASE,
         SYMBOL
-    } buttonType;
+    } buttonType = Type::BASE;
 
     
     //RADIO
@@ -380,6 +395,7 @@ public:
 class Label : public Widget {
 public:
     using Widget::Widget;
+    NL_ANTICOPY(Label)
     void Setup(struct nk_context* nctx) override;
     std::shared_ptr<Widget> Get() override;
 
@@ -387,25 +403,26 @@ public:
     enum class Type : int {
         BASE,
         COLORED
-    } labelType;
+    } labelType = Type::BASE;
 
     std::string text = "";
-    nk_text_align alignment = NK_TEXT_ALIGN_CENTERED;
+    nk_flags alignment = NK_TEXT_CENTERED;
     bool autowrap = false;
-    nk_color color;
+    nk_color color = nk_rgb(0,0,0);
 };
 
 /// Text 
 class Text : public Widget {
 public:
     using Widget::Widget;
+    NL_ANTICOPY(Text)
     void Setup(struct nk_context* nctx) override;
     std::shared_ptr<Widget> Get() override;
 
     enum class Type : int {
         BASE,
         COLORED
-    } textType;
+    } textType = Type::BASE;
 
     std::string text = "";
     int length = 0;
@@ -418,6 +435,7 @@ public:
 class Image : public Widget {
 public:
     using Widget::Widget;
+    NL_ANTICOPY(Image)
     void Setup(struct nk_context* nctx) override;
     std::shared_ptr<Widget> Get() override;
 
@@ -428,6 +446,7 @@ public:
 class Value : public Widget {
 public:
     using Widget::Widget;
+    NL_ANTICOPY(Value)
     void Setup(struct nk_context* nctx) override;
     std::shared_ptr<Widget> Get() override;
 
@@ -435,7 +454,7 @@ public:
         BOOL,
         INT,
         FLOAT
-    } valueType;
+    } valueType = Type::INT;
 
     std::string text = ""; 
     int intValue = 0;
@@ -448,23 +467,25 @@ public:
 class Checkbox : public Widget {
 public:
     using Widget::Widget;
+    NL_ANTICOPY(Checkbox)
     void Setup(struct nk_context* nctx) override;
     std::shared_ptr<Widget> Get() override;
 
     std::string text = ""; 
     bool active = true;
-    std::shared_ptr<bool> state;
+    std::shared_ptr<bool> state = std::make_shared<bool>();;
 };
 
 /// Entry 
 class Entry : public Widget {
 public:
     using Widget::Widget;
+    NL_ANTICOPY(Entry)
     void Setup(struct nk_context* nctx) override;
     std::shared_ptr<Widget> Get() override;
 
     int lenth = 512;
-    std::shared_ptr<std::string> text;
+    std::shared_ptr<std::string> text = std::make_shared<std::string>();
 
     nk_plugin_filter filter = nk_filter_default;
     nk_flags editFlags = 0;
@@ -479,13 +500,14 @@ public:
 class Slider : public Widget {
 public:
     using Widget::Widget;
+    NL_ANTICOPY(Slider)
     void Setup(struct nk_context* nctx) override;
     std::shared_ptr<Widget> Get() override;
 
     enum class Type : int {
         INT,
         FLOAT
-    } sliderType;
+    } sliderType = Type::FLOAT;
 
     bool active = true;
 
@@ -493,8 +515,8 @@ public:
     float maxValue = 100;
     float minValue = 0;
 
-    std::shared_ptr<int> intValue;
-    std::shared_ptr<float> floatValue;
+    std::shared_ptr<int> intValue = std::make_shared<int>();
+    std::shared_ptr<float> floatValue = std::make_shared<float>();
 
 };
 
@@ -502,13 +524,14 @@ public:
 class Progress : public Widget {
 public:
     using Widget::Widget;
+    NL_ANTICOPY(Progress)
     void Setup(struct nk_context* nctx) override;
     std::shared_ptr<Widget> Get() override;
 
     bool modifyable = false;
     bool active = true;
     float maxValue = 100;
-    std::shared_ptr<float> currentValue;
+    std::shared_ptr<float> currentValue = std::make_shared<float>();
 
 };
 
@@ -516,13 +539,14 @@ public:
 class Property : public Widget {
 public:
     using Widget::Widget;
+    NL_ANTICOPY(Property)
     void Setup(struct nk_context* nctx) override;
     std::shared_ptr<Widget> Get() override;
 
     enum class Type : int {
         INT,
         FLOAT
-    } propertyType;
+    } propertyType = Type::FLOAT;
 
     float valPerStep = 1;
     float incPerPixel = 2;
@@ -531,8 +555,8 @@ public:
 
     std::string text = ""; 
     bool active = true;
-    std::shared_ptr<int> intProperty;
-    std::shared_ptr<float> floatProperty;
+    std::shared_ptr<int> intProperty = std::make_shared<int>();
+    std::shared_ptr<float> floatProperty = std::make_shared<float>();
 };
 
 
@@ -544,6 +568,7 @@ public:
 class Combobox : public Widget {
 public:
     using Widget::Widget;
+    NL_ANTICOPY(Combobox)
     void Setup(struct nk_context* nctx) override;
     std::shared_ptr<Widget> Get() override;
 
@@ -560,13 +585,14 @@ public:
 class Knob : public Widget {
 public:
     using Widget::Widget;
+    NL_ANTICOPY(Knob)
     void Setup(struct nk_context* nctx) override;
     std::shared_ptr<Widget> Get() override;
 
     enum class Type : int {
         INT,
         FLOAT
-    } knobType;
+    } knobType = Type::FLOAT;
 
     float step = 1;
     float maxValue = 100;
@@ -575,8 +601,8 @@ public:
     bool active = true;
     nk_heading heading = NK_DOWN;
 
-    std::shared_ptr<int> intKnob;
-    std::shared_ptr<float> floatKnob;
+    std::shared_ptr<int> intKnob  = std::make_shared<int>();
+    std::shared_ptr<float> floatKnob = std::make_shared<float>();
 };
 
 
@@ -584,6 +610,7 @@ public:
 class ColorPicker : public Widget {
 public:
     using Widget::Widget;
+    NL_ANTICOPY(ColorPicker)
     void Setup(struct nk_context* nctx) override;
     std::shared_ptr<Widget> Get() override;
     nk_colorf color = {0,0,0,0};

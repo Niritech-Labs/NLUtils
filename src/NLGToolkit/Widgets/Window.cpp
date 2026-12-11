@@ -4,7 +4,7 @@ using namespace NLGT::Widgets;
 using namespace NLGT::DrawCommands;
 
 void DrawWindow::Begin(Widgets::StackContext *ctx) {
-    if(basePtr->update) basePtr->update(this->basePtr,ctx);
+    if(basePtr->update) {basePtr->update(this->basePtr,ctx);}
     this->ctx = ctx;
     if (nk_begin(this->castedBasePtr->nctx,this->castedBasePtr->name.c_str(),this->castedBasePtr->position,this->castedBasePtr->flags)) {
         this->beginSuccesful = true;
