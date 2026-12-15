@@ -5,7 +5,8 @@ using namespace NLGT::DrawCommands;
 int nl_combo(struct nk_context *ctx, std::vector<std::string>& options, int count, int selected, int options_height, struct nk_vec2 size,bool enabled);
 
 void DrawCombobox::Begin(Widgets::StackContext *ctx) {
-    if(basePtr->update) basePtr->update(this->basePtr,ctx);
+    if (basePtr && basePtr->onSetup && !setupCb) {basePtr->onSetup(basePtr,ctx); setupCb = true;}
+    if(basePtr->onUpdate) basePtr->onUpdate(this->basePtr,ctx);
     this->ctx = ctx;
     if (!castedBasePtr->active) {
         if (castedBasePtr->nctx->style.combo.normal.type == NK_STYLE_ITEM_COLOR) {

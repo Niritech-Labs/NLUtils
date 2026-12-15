@@ -4,7 +4,8 @@ using namespace NLGT::Widgets;
 using namespace NLGT::DrawCommands;
 
 void DrawText::Begin(Widgets::StackContext *ctx) {
-    if(basePtr->update) basePtr->update(this->basePtr,ctx);
+    if (basePtr && basePtr->onSetup && !setupCb) {basePtr->onSetup(basePtr,ctx); setupCb = true;}
+    if(basePtr->onUpdate) basePtr->onUpdate(this->basePtr,ctx);
     this->ctx = ctx;
 }
 void DrawText::Body() {

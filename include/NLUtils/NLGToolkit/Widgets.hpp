@@ -47,10 +47,13 @@ class AppWindow;
 
 namespace Widgets {
 
+class DrawStack;
+
 struct StackContext {
     glm::vec2 winSize;
     std::shared_ptr<void> customData;
     NLLogger* Logger = nullptr;
+    DrawStack* stack = nullptr;
 };
 
 class IDManager {
@@ -141,7 +144,11 @@ public:
     Widget(const Widget& other) {
         id = other.id;
         parentid = other.parentid;
-        update = other.update;
+        
+        onUpdate = other.onUpdate;
+        onDelete = other.onDelete;
+        onSetup = other.onSetup;
+
         __toDelete = false;
         IDManager::Ref(id);
     }
@@ -152,7 +159,9 @@ public:
     uint64_t id;
     uint64_t parentid = UINT64_MAX;
 
-    std::function<void(Widget*,StackContext*)> update;
+    std::function<void(Widget*,StackContext*)> onUpdate;
+    std::function<void(Widget*,StackContext*)> onSetup;
+    std::function<void(Widget*,StackContext*)> onDelete;
 
     std::shared_ptr<DrawCommands::DrawCommand> drawCmds;
 

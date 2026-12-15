@@ -78,8 +78,9 @@ public:
 
     virtual void Setup(Widgets::Widget* base);
     Widgets::Widget* basePtr = nullptr;
+    ~DrawCommand();
 protected:
-    
+    bool setupCb = false;
     Widgets::StackContext *ctx;
     std::unordered_map<uint64_t,std::shared_ptr<DrawCommand>> body;
 };

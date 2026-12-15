@@ -19,7 +19,8 @@ int DrawTreeSubLayout::whatDrawRequest() {
     return this->toDraw.size();
 }
 void DrawTreeSubLayout::Begin(Widgets::StackContext *ctx) {
-    if(basePtr->update) basePtr->update(this->basePtr,ctx);
+    if (basePtr && basePtr->onSetup && !setupCb) {basePtr->onSetup(basePtr,ctx); setupCb = true;}
+    if(basePtr->onUpdate) basePtr->onUpdate(this->basePtr,ctx);
     whatDrawRequest();
     this->ctx = ctx;
     if (castedBasePtr->image.handle.id == 0) {
@@ -106,7 +107,8 @@ int DrawGroupSubLayout::whatDrawRequest() {
     return this->toDraw.size();
 }
 void DrawGroupSubLayout::Begin(Widgets::StackContext *ctx) {
-    if(basePtr->update) basePtr->update(this->basePtr,ctx);
+    if (basePtr && basePtr->onSetup && !setupCb) {basePtr->onSetup(basePtr,ctx); setupCb = true;}
+    if(basePtr->onUpdate) basePtr->onUpdate(this->basePtr,ctx);
     this->ctx = ctx;
     whatDrawRequest();
     if (nk_group_begin(castedBasePtr->nctx,castedBasePtr->name.c_str(),castedBasePtr->flags)) {

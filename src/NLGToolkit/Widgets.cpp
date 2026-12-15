@@ -47,6 +47,7 @@ void DrawStack::Setup(struct nk_context* nctx,NLGT::AppWindow* win) {
     this->win = win;
     this->nctx = nctx;
     this->ctx.Logger = &Logger;
+    this->ctx.stack = this;
 }
 void DrawStack::Add(Widget& widget) {
     auto it = Widgets.find(widget.id);
@@ -170,8 +171,13 @@ void DrawCommand::DeleteAll() {
     basePtr->__toDelete = true;
 }
 
+DrawCommand::~DrawCommand() {
+    if (basePtr && basePtr->onDelete) basePtr->onDelete(this->basePtr,ctx);
+}
+
 void DrawCommand::Begin(Widgets::StackContext *ctx) {
-    if(basePtr && basePtr->update) basePtr->update(this->basePtr,ctx);
+    if (basePtr && basePtr->onSetup && !setupCb) {basePtr->onSetup(basePtr,ctx); setupCb = true;}
+    if(basePtr && basePtr->onUpdate) basePtr->onUpdate(this->basePtr,ctx);
     this->ctx = ctx;
 }
 

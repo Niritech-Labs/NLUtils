@@ -5,7 +5,8 @@ using namespace NLGT::Widgets;
 using namespace NLGT::DrawCommands;
 
 void DrawLayout::Begin(Widgets::StackContext *ctx) {
-    if(basePtr->update) basePtr->update(this->basePtr,ctx);
+    if (basePtr && basePtr->onSetup && !setupCb) {basePtr->onSetup(basePtr,ctx); setupCb = true;}
+    if(basePtr->onUpdate) basePtr->onUpdate(this->basePtr,ctx);
     this->ctx = ctx;
     int rs = whatDrawRequest();
 
