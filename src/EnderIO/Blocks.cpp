@@ -344,7 +344,7 @@ void parseBlock_blocks(std::vector<BlockLineMeta>& lines, size_t& i, uint32_t my
                 target.AddBlock(child);
                 blockCount++;
             } 
-            else if (nlfval " <<=#=>> " instring(meta.content)) {
+            else if (search_value " <<=#=>> " in_string(meta.content)) {
                 if (blocksHeader) fail_blocks(meta.number, "parameter after 'blocks:' header",Logger);
                 if (!paramsHeader) fail_blocks(meta.number, "parameter without 'params:' header",Logger);
                 

@@ -49,7 +49,7 @@ std::vector<std::string> Stylist::split(std::string rawFile) {
 
     while (std::getline(stream, line)) {
         std::string buf = line;
-        if (nlfval "#defval" instring(line)) {
+        if (search_value "#defval" in_string(line)) {
             NLTextUtils::ReplaceIn(buf,"#defval","");
             auto data = NLTextUtils::Split(buf, "<-");
             if (data.size() == 2) {
@@ -60,7 +60,7 @@ std::vector<std::string> Stylist::split(std::string rawFile) {
             buf = line;
         }
         forel [key,value] inside(defvalues) {
-            if (nlfval key instring(buf)) {
+            if (search_value key in_string(buf)) {
                 NLTextUtils::ReplaceIn(buf,key,value,1);
             }
         }
@@ -107,23 +107,23 @@ void Stylist::loadInfoFromTheme(NGTSTheme& theme,std::string themeRaw) {
     std::vector<std::string> file = split(themeRaw);
     bool blockReached = false;
     forel& line inside(file) {
-        if(nlfval "theme-info {" instring(line)) {blockReached = true;}
-        else if (nlfval "theme-info{" instring(line)) {blockReached = true;}
+        if(search_value "theme-info {" in_string(line)) {blockReached = true;}
+        else if (search_value "theme-info{" in_string(line)) {blockReached = true;}
         if (blockReached) {
-            if(nlfval "Author" instring(line)) preprocString(line,&theme.info.Autor);
-            if(nlfval "Name" instring(line)) preprocString(line,&theme.info.Name);
-            if(nlfval "Description" instring(line)) preprocString(line,&theme.info.Description);
-            if(nlfval "License" instring(line)) preprocString(line,&theme.info.License);
+            if(search_value "Author" in_string(line)) preprocString(line,&theme.info.Autor);
+            if(search_value "Name" in_string(line)) preprocString(line,&theme.info.Name);
+            if(search_value "Description" in_string(line)) preprocString(line,&theme.info.Description);
+            if(search_value "License" in_string(line)) preprocString(line,&theme.info.License);
 
         }
-        if(nlfval "theme-variation-default:" instring(line)) {
+        if(search_value "theme-variation-default:" in_string(line)) {
             NLTypes::FixedList list = NLTextUtils::Split(line,":");
             if (list.size() == 2) {
                 NLTextUtils::ReplaceIn(list[1],";","");
                 theme.defaultVariation = NLTextUtils::Strip(list[1]);
             }
         }
-        if(nlfval "}" instring(line)) blockReached = false;
+        if(search_value "}" in_string(line)) blockReached = false;
     }
 
 }
@@ -146,24 +146,24 @@ std::unordered_map<std::string,std::string> Stylist::getValuesFromThemeVariation
     bool blockEnd = false;
     bool blockReached = false;
     forel& line inside(file) {
-        if(nlfval "theme-variation: "+themeVariation+" {" instring(line)) blockReached = true;
-        else if (nlfval "theme-variation: "+themeVariation+"{" instring(line)) blockReached = true;
+        if(search_value "theme-variation: "+themeVariation+" {" in_string(line)) blockReached = true;
+        else if (search_value "theme-variation: "+themeVariation+"{" in_string(line)) blockReached = true;
         if (blockReached) {
-            if(nlfval "-> {" instring(line)) {
+            if(search_value "-> {" in_string(line)) {
                 auto linebuf = NLTextUtils::Split(line,"->");
                 NLTextUtils::StripIn(linebuf[0]);
                 if (linebuf.size() == 2) {
                     path.push_back(linebuf[0]);
                 }
             }
-            if(nlfval "=" instring(line)) {
+            if(search_value "=" in_string(line)) {
                 auto linebuf = NLTextUtils::Split(line,"=");
                 NLTextUtils::StripIn(linebuf[0]);
                 if (linebuf.size() == 2) {
                     values[toPath(linebuf[0])] = "=" + linebuf[1];
                 }
             }
-            if(nlfval "}" instring(line)) {
+            if(search_value "}" in_string(line)) {
                 if(path.size() != 0) path.pop_back();
                 else blockEnd = true;
             }
@@ -177,7 +177,7 @@ std::vector<std::string> Stylist::getVariations(std::string themeRaw) {
     std::vector<std::string> file = split(themeRaw);
     std::vector<std::string> variations;
     forel& line inside(file) {
-        if(nlfval "theme-variation:" instring(line)) {
+        if(search_value "theme-variation:" in_string(line)) {
             auto data = NLTextUtils::Split(line,":");
             if (data.size() == 2) {
                 NLTextUtils::ReplaceIn(data[1],"{","");

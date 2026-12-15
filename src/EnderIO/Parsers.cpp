@@ -21,7 +21,7 @@ void paramIsMeta_Parsers(Block& block, std::string& name, std::string& value, bo
     if (name.size() <= suffix.size()) return;
     if (name.compare(name.size()-suffix.size(), suffix.size(), suffix) != 0) return;
     std::vector<std::string> metaWords = {"string","int","uint","float","bool","null","array","attribute"};
-    if (nlfval value invector(metaWords)) {
+    if (search_value value in_vector(metaWords)) {
         std::string partner = name.substr(0, name.size()-suffix.size());
         if (!block.FindParameter(partner).empty() || !block.FindBlock(partner).empty()) {
             res = true;
@@ -265,7 +265,7 @@ FormatParsers::JSONParser::JSONParser() {
 }
 PARSER_REALIZATION_COPY(FormatParsers::JSONParser) 
 bool FormatParsers::JSONParser::Save(Blocks& data) {
-    if (nlfval data.GetName() invector(conversionAllowed)) {
+    if (search_value data.GetName() in_vector(conversionAllowed)) {
         std::string rootname = data.GetName();
         std::vector<std::pair<std::string,std::string>> rootParams = data.GetAllParams();
         std::string rootMeta = "";
@@ -492,7 +492,7 @@ Blocks FormatParsers::XMLParser::Load() {
     return root;
 }
 bool FormatParsers::XMLParser::Save(Blocks& data) {
-    if (nlfval data.GetName() invector(conversionAllowed)) {
+    if (search_value data.GetName() in_vector(conversionAllowed)) {
         pugi::xml_document doc;
         std::vector<Block> children = data.GetAllBlocks();
         std::vector<std::pair<std::string,std::string>> rootParams = data.GetAllParams();
@@ -557,7 +557,7 @@ Blocks FormatParsers::INIParser::Load() {
 
     forel& line inside(lines) {
         if (line[0] == iniBlocks[0]) {
-            if (nlfval iniBlocks[1] instring(line)) {
+            if (search_value iniBlocks[1] in_string(line)) {
                 std::string res = NLTextUtils::Split(line,"]")[0];
                 NLTextUtils::ReplaceIn(res,"[","");
                 
@@ -570,7 +570,7 @@ Blocks FormatParsers::INIParser::Load() {
                 Logger->Warning("Invalid INI block: "+line,filepath);
             }
         }
-        else if (nlfval "=" instring(line)) {
+        else if (search_value "=" in_string(line)) {
             auto pair = NLTextUtils::Split(line,"=");
             if (pair.size() == 2) {
                 std::pair<std::string,std::string> param = {NLTextUtils::Strip(pair[0]),NLTextUtils::Strip(pair[1])};
@@ -585,7 +585,7 @@ Blocks FormatParsers::INIParser::Load() {
                 Logger->Warning("Invalid INI parametr: "+line,filepath);
             }
         }
-        else if (nlfval ":" instring(line)) {
+        else if (search_value ":" in_string(line)) {
             auto pair = NLTextUtils::Split(line,"=");
             if (pair.size() == 2) {
                 std::pair<std::string,std::string> param = {NLTextUtils::Strip(pair[0]),NLTextUtils::Strip(pair[1])};
@@ -610,7 +610,7 @@ Blocks FormatParsers::INIParser::Load() {
     return root;
 }
 bool FormatParsers::INIParser::Save(Blocks& data) {
-    if (nlfval data.GetName() invector(conversionAllowed)) {
+    if (search_value data.GetName() in_vector(conversionAllowed)) {
         std::string out;
 
         std::vector<std::pair<std::string,std::string>> rootParams = data.GetAllParams();
