@@ -37,6 +37,22 @@ private:                                            \
     Widgets::baseClass* castedBasePtr = nullptr;    \
 };
 
+#define DRAW_REALIZATION_WITH_SUBWIDGETS(baseClass)                     \
+class Draw##baseClass : public DrawCommand {                            \
+public:                                                                 \
+    void Begin(Widgets::StackContext* ctx) override;                    \
+    void Body() override;                                               \
+    void End() override;                                                \
+    void Setup(Widgets::Widget* base) override;                         \
+    ~Draw##baseClass();                                                 \
+private:                                                                \
+    int whatDrawRequest();                                              \
+    bool beginSuccesful = false;                                        \
+    std::vector<uint64_t> toDraw;                                       \
+    Widgets::baseClass* castedBasePtr = nullptr;                        \
+    void* custom = nullptr;                                             \
+};
+
 
 namespace NLGT {
 
@@ -63,6 +79,7 @@ namespace Widgets {
     class ColorPicker;
     class Knob;
     struct StackContext;
+    class AbstractParamList;
 }
 
 namespace DrawCommands {
@@ -107,6 +124,7 @@ DRAW_REALIZATION_STANDARD(Property)
 DRAW_REALIZATION_STANDARD(Combobox)
 DRAW_REALIZATION_STANDARD(ColorPicker)
 DRAW_REALIZATION_STANDARD(Knob)
+DRAW_REALIZATION_WITH_SUBWIDGETS(AbstractParamList)
 
 }
 }

@@ -111,10 +111,12 @@ public:
         if (typ == IDType::ID) {
             this->id = id;
             IDManager::Ref(id);
+            __setupMeta.idReferenced = true;
         }
         else if (typ == IDType::ParentID) {
             this->parentid = id;
             this->id = IDManager::Acquire();
+            __setupMeta.idAcicured = true;
         }
         NLGT_DEBUG_ACTION_WIDGET
     }
@@ -122,10 +124,12 @@ public:
         if (typ == IDType::ID) {
             this->parentid = parent.id;
             this->id = IDManager::Acquire();
+            __setupMeta.idAcicured = true;
         }
         else if (typ == IDType::ParentID) {
             this->parentid = parent.parentid;
             this->id = IDManager::Acquire();
+            __setupMeta.idAcicured = true;
         }
         NLGT_DEBUG_ACTION_WIDGET
     }
@@ -133,12 +137,14 @@ public:
         this->id = id;
         parentid = parent.id;
         IDManager::Ref(id);
+        __setupMeta.idReferenced = true;
         NLGT_DEBUG_ACTION_WIDGET
     }
     Widget(uint64_t parentid, uint64_t id NLGT_DEBUG_ARGM) {
         this->id = id;
         this->parentid = parentid;
         IDManager::Ref(id);
+        __setupMeta.idReferenced = true;
         NLGT_DEBUG_ACTION_WIDGET
     }
     Widget(const Widget& other) {
@@ -151,6 +157,7 @@ public:
 
         __toDelete = false;
         IDManager::Ref(id);
+        __setupMeta.idReferenced = true;
     }
     ~Widget() {
         IDManager::Unref(id);
@@ -179,6 +186,11 @@ public:
 
     NLGT_DEBUG_FIELD
     bool __toDelete = false;
+
+    struct WidgetSetupMeta {
+        bool idAcicured = false;
+        bool idReferenced = false;
+    } __setupMeta;
 };
 
 
@@ -247,8 +259,9 @@ public:
     enum class Type : int {
         GRID,
         SPACE,
-        ROW
-    } layoutType = Type::ROW;
+        HBox,
+        VBox
+    } layoutType = Type::HBox;
     //space
     void SetPosition(Widget& positionedWidget,struct nk_rect pos);
     //row dynamic
@@ -619,13 +632,39 @@ public:
 class ColorPicker : public Widget {
 public:
     using Widget::Widget;
-    NL_ANTICOPY(ColorPicker)
     void Setup(struct nk_context* nctx) override;
     std::shared_ptr<Widget> Get() override;
     nk_colorf color = {0,0,0,0};
     nk_color_format format = NK_RGBA;
 };
 
+//AbstractParamList
+class AbstractParamList : public Widget {
+public:
+    using Widget::Widget;
+    void Setup(struct nk_context* nctx) override;
+    std::shared_ptr<Widget> Get() override;
+
+    bool dynamic = true;
+    bool hideNames = false;
+
+    constructed reference = NLEL::make_constructed<Property>(id,IDType::ParentID);
+
+    glm::vec2 size = glm::vec2(-1,-1);
+
+    uint16_t maxElements = UINT16_MAX;
+    uint16_t minElements = 0;
+
+    float paramHeight = 30;
+
+    uint64_t AddParam(std::string name);
+    bool SetParamName(uint64_t id,std::string newName);
+    bool DelParam(uint64_t id);
+    void ClearParams();
+
+    std::vector<uint64_t> __toDeleteIW__;
+    std::unordered_map<uint64_t,std::pair<std::string,std::shared_ptr<Widget>>> params;
+};
 
 }
 

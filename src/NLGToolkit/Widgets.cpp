@@ -71,6 +71,8 @@ void DrawStack::Add(Widget& widget) {
         std::string prnt = widget.parentid != UINT64_MAX ?  std::to_string(widget.parentid) : "none";
         Logger.Warning("Widget ["+ std::to_string(widget.id) +"] is with parent ["+prnt+"] already added" NLGT_DEBUG_ACTION_STACK(widget));
     }
+
+    Logger.Info("Widget ["+ std::to_string(widget.id) +"] is with parent ["+std::to_string(widget.parentid)+"] added",NLLogger::LIGHTBLUE,false);
 }
 void DrawStack::Delete(Widget& widget) {
     auto it = Widgets.find(widget.id);

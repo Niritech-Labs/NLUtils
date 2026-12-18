@@ -16,7 +16,7 @@ void DrawLayout::Begin(Widgets::StackContext *ctx) {
         break;
     case Layout::Type::GRID:
         break;
-    case Layout::Type::ROW:
+    case Layout::Type::HBox:
         nk_layout_row_template_begin(castedBasePtr->nctx,castedBasePtr->height);
         break;
     default:
@@ -39,7 +39,7 @@ void DrawLayout::Body() {
                 cmds->Body();
                 cmds->End();
                 break;
-            case Layout::Type::ROW:
+            case Layout::Type::HBox:
                 if (data[1][2] != 0) {
                     nk_layout_row_template_push_static(castedBasePtr->nctx,data[1][2]);
                 }
@@ -60,13 +60,13 @@ void DrawLayout::End() {
         break;
     case Layout::Type::GRID:
         break;
-    case Layout::Type::ROW:
+    case Layout::Type::HBox:
         nk_layout_row_template_end(castedBasePtr->nctx);
         break;
     default:
         break;
     }
-    if (castedBasePtr->layoutType == Layout::Type::ROW) {
+    if (castedBasePtr->layoutType == Layout::Type::HBox) {
         forel& id inside(toDraw) {
             auto* cmds = body[id].get();
             cmds->Begin(ctx);
@@ -85,7 +85,7 @@ int DrawLayout::whatDrawRequest() {
     forel& [id,dcmd] inside(this->body) {
         auto it = castedBasePtr->positions.find(id);
         if (it != castedBasePtr->positions.end()) {
-            if (castedBasePtr->layoutType == Layout::Type::ROW && it->second[2][0] == 1) {
+            if (castedBasePtr->layoutType == Layout::Type::HBox && it->second[2][0] == 1) {
                 if (!rows.contains((int)it->second[1][3])) rows[(int)it->second[1][3]] = id;
             }
             else if (castedBasePtr->layoutType == Layout::Type::GRID && it->second[2][1] == 1) {

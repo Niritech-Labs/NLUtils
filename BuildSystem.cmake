@@ -119,6 +119,7 @@ add_library(NLUtils-NLGToolkit SHARED
     src/NLGToolkit/Widgets/Combobox.cpp
     src/NLGToolkit/Widgets/ColorPicker.cpp
     src/NLGToolkit/StyleManager.cpp
+    src/NLGToolkit/Widgets/AbstractParamList.cpp
 )
 
 set(GLFW_BUILD_WAYLAND ON CACHE INTERNAL "")

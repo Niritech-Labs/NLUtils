@@ -176,6 +176,7 @@ if(BUILD_NLUTILS_NLGTOOLKIT)
         src/NLGToolkit/Widgets/Knob.cpp
         src/NLGToolkit/Widgets/Combobox.cpp
         src/NLGToolkit/Widgets/ColorPicker.cpp
+        src/NLGToolkit/Widgets/AbstractParamList.cpp
     )
 
     if(NLUTILS_GLM_INCLUDE_DIR STREQUAL "internal")
