@@ -136,7 +136,8 @@ bool COLLADALoader::parseStaticGeometry(const pugi::xml_node& meshNode, std::vec
             continue;
         }
 
-        int numInputs = (int)bindings.size();
+        int numInputs = 1;
+        for (auto& b : bindings) numInputs = std::max(numInputs, b.offset + 1);
 
         if (primName == "triangles") {
             auto pNode = prim.child("p");
@@ -153,6 +154,7 @@ bool COLLADALoader::parseStaticGeometry(const pugi::xml_node& meshNode, std::vec
             for (size_t i = 0; i < idxs.size(); i += numInputs) {
                 int posIdx = -1, normIdx = -1, texIdx = -1;
                 for (auto& b : bindings) {
+                    if (i + b.offset >= idxs.size()) continue;
                     int curIdx = idxs[i + b.offset];
                     if (b.offset == offsetPos) posIdx = curIdx;
                     else if (b.offset == offsetNorm) normIdx = curIdx;
@@ -162,6 +164,7 @@ bool COLLADALoader::parseStaticGeometry(const pugi::xml_node& meshNode, std::vec
 
                 TempVertex v;
                 v.pos = getVec3(sources[srcPos], posIdx);
+                v.posIdx = posIdx;
                 v.normal = glm::vec3(0,1,0);
                 if (offsetNorm != -1 && !srcNorm.empty() && normIdx >= 0 && normIdx < sources[srcNorm].count)
                     v.normal = getVec3(sources[srcNorm], normIdx);
@@ -188,107 +191,121 @@ bool COLLADALoader::parseStaticGeometry(const pugi::xml_node& meshNode, std::vec
         }
 
         if (primName == "polylist" || primName == "polygons") {
-            auto pNode = prim.child("p");
-            if (!pNode) continue;
-            std::stringstream pss(pNode.text().as_string());
-            std::vector<int> idxs;
-            int idx;
-            while (pss >> idx) idxs.push_back(idx);
+            auto processPolygonSet = [&](const pugi::xml_node& pNode, const std::vector<int>& vcountsIn) {
+                std::stringstream pss(pNode.text().as_string());
+                std::vector<int> idxs;
+                int idx;
+                while (pss >> idx) idxs.push_back(idx);
+                if (idxs.empty() || idxs.size() % numInputs != 0) return;
 
-            std::vector<int> vcounts;
+                std::vector<int> vcounts = vcountsIn;
+                if (vcounts.empty()) {
+                    int verts = (int)(idxs.size() / numInputs);
+                    if (verts < 3) return;
+                    vcounts.push_back(verts);
+                }
+
+                int offset = 0;
+                for (int polyIdx = 0; polyIdx < (int)vcounts.size(); ++polyIdx) {
+                    int vertCount = vcounts[polyIdx];
+                    if (vertCount < 3 || offset + vertCount * numInputs > (int)idxs.size()) {
+                        offset += vertCount * numInputs;
+                        continue;
+                    }
+
+                    std::vector<AttributeIndices> polyAttrs;
+                    for (int i = 0; i < vertCount; ++i) {
+                        int base = offset + i * numInputs;
+                        AttributeIndices attr;
+                        attr.posIdx = -1;
+                        attr.normIdx = -1;
+                        attr.texIdx = -1;
+                        for (auto& b : bindings) {
+                            if (base + b.offset >= (int)idxs.size()) continue;
+                            int curIdx = idxs[base + b.offset];
+                            if (b.offset == offsetPos) attr.posIdx = curIdx;
+                            else if (b.offset == offsetNorm) attr.normIdx = curIdx;
+                            else if (b.offset == offsetTex) attr.texIdx = curIdx;
+                        }
+                        if (attr.posIdx >= 0) polyAttrs.push_back(attr);
+                    }
+                    offset += vertCount * numInputs;
+                    if (polyAttrs.size() < 3) continue;
+
+                    glm::vec3 normal(0,1,0);
+                    {
+                        glm::vec3 p0 = getVec3(sources[srcPos], polyAttrs[0].posIdx);
+                        glm::vec3 p1 = getVec3(sources[srcPos], polyAttrs[1].posIdx);
+                        glm::vec3 p2 = getVec3(sources[srcPos], polyAttrs[2].posIdx);
+                        normal = glm::cross(p1 - p0, p2 - p0);
+                        if (glm::length(normal) < 1e-6f) normal = glm::vec3(0,1,0);
+                        else normal = glm::normalize(normal);
+                    }
+
+                    glm::vec3 u, v;
+                    if (fabs(normal.x) < fabs(normal.y) && fabs(normal.x) < fabs(normal.z))
+                        u = glm::normalize(glm::cross(normal, glm::vec3(1,0,0)));
+                    else if (fabs(normal.y) < fabs(normal.x) && fabs(normal.y) < fabs(normal.z))
+                        u = glm::normalize(glm::cross(normal, glm::vec3(0,1,0)));
+                    else
+                        u = glm::normalize(glm::cross(normal, glm::vec3(0,0,1)));
+                    v = glm::normalize(glm::cross(normal, u));
+
+                    std::vector<glm::vec2> pts2d;
+                    for (auto& attr : polyAttrs) {
+                        glm::vec3 p = getVec3(sources[srcPos], attr.posIdx);
+                        pts2d.push_back(glm::vec2(glm::dot(p, u), glm::dot(p, v)));
+                    }
+
+                    std::vector<int> triIndices = earClipping(pts2d);
+                    if (triIndices.empty()) continue;
+
+                    int startVertex = (int)outVertices.size();
+                    for (int localIdx : triIndices) {
+                        const AttributeIndices& attr = polyAttrs[localIdx];
+                        TempVertex tv;
+                        tv.pos = getVec3(sources[srcPos], attr.posIdx);
+                        tv.posIdx = attr.posIdx;
+                        if (offsetNorm != -1 && !srcNorm.empty() && attr.normIdx >= 0 && attr.normIdx < sources[srcNorm].count)
+                            tv.normal = getVec3(sources[srcNorm], attr.normIdx);
+                        else
+                            tv.normal = normal;
+                        if (offsetTex != -1 && !srcTex.empty() && attr.texIdx >= 0 && attr.texIdx < sources[srcTex].count)
+                            tv.uv = getVec2(sources[srcTex], attr.texIdx);
+                        else
+                            tv.uv = glm::vec2(0,0);
+                        outVertices.push_back(tv);
+                    }
+
+                    int triCount = (int)triIndices.size();
+                    for (int t = 0; t < triCount; ++t)
+                        outRawIndices.push_back(startVertex + t);
+
+                    SubMesh sub;
+                    sub.materialName = materialSymbol;
+                    sub.vertexStart = startVertex;
+                    sub.vertexCount = triCount;
+                    sub.rawIndexStart = (int)outRawIndices.size() - triCount;
+                    sub.rawIndexCount = triCount;
+                    sub.indexStart = sub.rawIndexStart;
+                    sub.indexCount = triCount;
+                    outSubMeshes.push_back(sub);
+                }
+            };
+
             if (primName == "polylist") {
+                auto pNode = prim.child("p");
                 auto vcountNode = prim.child("vcount");
-                if (!vcountNode) continue;
+                if (!pNode || !vcountNode) continue;
+                std::vector<int> vcounts;
                 std::stringstream vss(vcountNode.text().as_string());
                 int vc;
                 while (vss >> vc) vcounts.push_back(vc);
+                processPolygonSet(pNode, vcounts);
             } else {
-                if (idxs.empty()) continue;
-                vcounts.push_back((int)idxs.size() / numInputs);
-            }
-
-            int offset = 0;
-            for (int polyIdx = 0; polyIdx < (int)vcounts.size(); ++polyIdx) {
-                int vertCount = vcounts[polyIdx];
-                if (vertCount < 3) {
-                    offset += vertCount * numInputs;
-                    continue;
+                for (auto pNode : prim.children("p")) {
+                    processPolygonSet(pNode, {});
                 }
-
-                std::vector<AttributeIndices> polyAttrs;
-                for (int i = 0; i < vertCount; ++i) {
-                    int base = offset + i * numInputs;
-                    AttributeIndices attr;
-                    attr.posIdx = -1;
-                    attr.normIdx = -1;
-                    attr.texIdx = -1;
-                    for (auto& b : bindings) {
-                        int curIdx = idxs[base + b.offset];
-                        if (b.offset == offsetPos) attr.posIdx = curIdx;
-                        else if (b.offset == offsetNorm) attr.normIdx = curIdx;
-                        else if (b.offset == offsetTex) attr.texIdx = curIdx;
-                    }
-                    if (attr.posIdx >= 0) polyAttrs.push_back(attr);
-                }
-                offset += vertCount * numInputs;
-                if (polyAttrs.size() < 3) continue;
-
-                glm::vec3 normal(0,1,0);
-                if (polyAttrs.size() >= 3) {
-                    glm::vec3 p0 = getVec3(sources[srcPos], polyAttrs[0].posIdx);
-                    glm::vec3 p1 = getVec3(sources[srcPos], polyAttrs[1].posIdx);
-                    glm::vec3 p2 = getVec3(sources[srcPos], polyAttrs[2].posIdx);
-                    normal = glm::normalize(glm::cross(p1 - p0, p2 - p0));
-                    if (glm::length(normal) < 1e-6f) normal = glm::vec3(0,1,0);
-                }
-
-                glm::vec3 u, v;
-                if (fabs(normal.x) < fabs(normal.y) && fabs(normal.x) < fabs(normal.z))
-                    u = glm::normalize(glm::cross(normal, glm::vec3(1,0,0)));
-                else if (fabs(normal.y) < fabs(normal.x) && fabs(normal.y) < fabs(normal.z))
-                    u = glm::normalize(glm::cross(normal, glm::vec3(0,1,0)));
-                else
-                    u = glm::normalize(glm::cross(normal, glm::vec3(0,0,1)));
-                v = glm::normalize(glm::cross(normal, u));
-
-                std::vector<glm::vec2> pts2d;
-                for (auto& attr : polyAttrs) {
-                    glm::vec3 p = getVec3(sources[srcPos], attr.posIdx);
-                    pts2d.push_back(glm::vec2(glm::dot(p, u), glm::dot(p, v)));
-                }
-
-                std::vector<int> triIndices = earClipping(pts2d);
-                if (triIndices.empty()) continue;
-
-                int startVertex = (int)outVertices.size();
-                for (int localIdx : triIndices) {
-                    const AttributeIndices& attr = polyAttrs[localIdx];
-                    TempVertex tv;
-                    tv.pos = getVec3(sources[srcPos], attr.posIdx);
-                    if (offsetNorm != -1 && !srcNorm.empty() && attr.normIdx >= 0 && attr.normIdx < sources[srcNorm].count)
-                        tv.normal = getVec3(sources[srcNorm], attr.normIdx);
-                    else
-                        tv.normal = normal;
-                    if (offsetTex != -1 && !srcTex.empty() && attr.texIdx >= 0 && attr.texIdx < sources[srcTex].count)
-                        tv.uv = getVec2(sources[srcTex], attr.texIdx);
-                    else
-                        tv.uv = glm::vec2(0,0);
-                    outVertices.push_back(tv);
-                }
-
-                int triCount = (int)triIndices.size();
-                for (int t = 0; t < triCount; ++t)
-                    outRawIndices.push_back(startVertex + t);
-
-                SubMesh sub;
-                sub.materialName = materialSymbol;
-                sub.vertexStart = startVertex;
-                sub.vertexCount = triCount;
-                sub.rawIndexStart = (int)outRawIndices.size() - triCount;
-                sub.rawIndexCount = triCount;
-                sub.indexStart = sub.rawIndexStart;
-                sub.indexCount = triCount;
-                outSubMeshes.push_back(sub);
             }
             continue;
         }
@@ -311,14 +328,19 @@ bool COLLADALoader::parseSkinning(const pugi::xml_node& skinNode, Skeleton& outS
 
     auto vwNode = skinNode.child("vertex_weights");
     if (!vwNode) return false;
+    int jointOffset = -1, weightOffset = -1, vwStride = 1;
     for (auto input : vwNode.children("input")) {
         std::string sem = input.attribute("semantic").as_string();
         std::string src = input.attribute("source").as_string();
         if (!src.empty() && src[0] == '#') src.erase(0, 1);
-        if (sem == "WEIGHT") weightSrc = src;
+        int off = input.attribute("offset").as_int();
+        vwStride = std::max(vwStride, off + 1);
+        if (sem == "JOINT") jointOffset = off;
+        else if (sem == "WEIGHT") { weightOffset = off; weightSrc = src; }
     }
+    if (jointOffset < 0 || weightOffset < 0) return false;
 
-    auto srcJoint = skinNode.child("source").find_child_by_attribute("id", jointSrc.c_str());
+    auto srcJoint = skinNode.find_child_by_attribute("source", "id", jointSrc.c_str());
     if (!srcJoint) return false;
     auto nameArr = srcJoint.child("Name_array");
     if (!nameArr) return false;
@@ -326,32 +348,38 @@ bool COLLADALoader::parseSkinning(const pugi::xml_node& skinNode, Skeleton& outS
     std::string name;
     while (namesStream >> name) outSkeleton.jointNames.push_back(name);
 
-    auto srcInv = skinNode.child("source").find_child_by_attribute("id", invBindSrc.c_str());
-    if (!srcInv) return false;
-    auto invArr = srcInv.child("float_array");
-    if (!invArr) return false;
-    std::stringstream invStream(invArr.text().as_string());
-    float val;
-    std::vector<float> invData;
-    while (invStream >> val) invData.push_back(val);
     size_t numJoints = outSkeleton.jointNames.size();
-    outSkeleton.inverseBindPoses.resize(numJoints);
-    for (size_t i = 0; i < numJoints; ++i) {
-        glm::mat4 mat;
-        int base = i * 16;
-        for (int r = 0; r < 4; ++r)
-            for (int c = 0; c < 4; ++c)
-                mat[c][r] = invData[base + r*4 + c];
-        outSkeleton.inverseBindPoses[i] = mat;
+    if (numJoints == 0) return false;
+
+    float val = 0.0f;
+    auto srcInv = skinNode.find_child_by_attribute("source", "id", invBindSrc.c_str());
+    if (srcInv) {
+        auto invArr = srcInv.child("float_array");
+        if (invArr) {
+            std::stringstream invStream(invArr.text().as_string());
+            std::vector<float> invData;
+            while (invStream >> val) invData.push_back(val);
+            outSkeleton.inverseBindPoses.assign(numJoints, glm::mat4(1.0f));
+            for (size_t i = 0; i < numJoints; ++i) {
+                int base = (int)i * 16;
+                if (base + 15 >= (int)invData.size()) break;
+                glm::mat4 mat;
+                for (int r = 0; r < 4; ++r)
+                    for (int c = 0; c < 4; ++c)
+                        mat[c][r] = invData[base + r*4 + c];
+                outSkeleton.inverseBindPoses[i] = mat;
+            }
+        }
     }
 
-    auto srcW = skinNode.child("source").find_child_by_attribute("id", weightSrc.c_str());
+    auto srcW = skinNode.find_child_by_attribute("source", "id", weightSrc.c_str());
     if (!srcW) return false;
     auto wArr = srcW.child("float_array");
     if (!wArr) return false;
     std::stringstream wStream(wArr.text().as_string());
     std::vector<float> weights;
     while (wStream >> val) weights.push_back(val);
+    if (weights.empty()) return false;
 
     int vertexCount = vwNode.attribute("count").as_int();
     auto vcountNode = vwNode.child("vcount");
@@ -367,18 +395,21 @@ bool COLLADALoader::parseSkinning(const pugi::xml_node& skinNode, Skeleton& outS
     std::vector<int> vData;
     while (vStream >> cnt) vData.push_back(cnt);
 
-    if ((int)outVertices.size() != vertexCount) {
-        if (Logger) Logger->Error("Vertex count mismatch in skinning.", false, "ColladaLoader");
-        return false;
-    }
+    int controlCount = std::min(vertexCount, (int)vcounts.size());
+    std::vector<glm::ivec4> cpIndices(controlCount, glm::ivec4(0));
+    std::vector<glm::vec4> cpWeights(controlCount, glm::vec4(0.0f));
 
     int vOffset = 0;
-    for (int v = 0; v < vertexCount; ++v) {
+    for (int v = 0; v < controlCount; ++v) {
         int numInf = vcounts[v];
         std::vector<std::pair<int, float>> infs;
         for (int i = 0; i < numInf; ++i) {
-            int jIdx = vData[vOffset++];
-            int wIdx = vData[vOffset++];
+            if (vOffset + vwStride > (int)vData.size()) break;
+            int jIdx = vData[vOffset + jointOffset];
+            int wIdx = vData[vOffset + weightOffset];
+            vOffset += vwStride;
+            if (jIdx < 0 || jIdx >= (int)numJoints) continue;
+            if (wIdx < 0 || wIdx >= (int)weights.size()) continue;
             float w = weights[wIdx];
             if (w > 0.0f) infs.push_back({jIdx, w});
         }
@@ -395,18 +426,32 @@ bool COLLADALoader::parseSkinning(const pugi::xml_node& skinNode, Skeleton& outS
             indices[i] = infs[i].first;
             weights4[i] = infs[i].second;
         }
-        outVertices[v].jointIndices = indices;
-        outVertices[v].jointWeights = weights4;
+        cpIndices[v] = indices;
+        cpWeights[v] = weights4;
     }
 
-    outSkeleton.localBindPoses.resize(numJoints, glm::mat4(1.0f));
+    // Вершины в outVertices развёрнуты по индексам треугольников (posIdx — control point),
+    // поэтому веса раскладываем по control-point индексу, а не по позиции в массиве.
+    bool sameLayout = ((int)outVertices.size() == controlCount);
+    bool anyApplied = false;
+    for (size_t i = 0; i < outVertices.size(); ++i) {
+        TempVertex& vert = outVertices[i];
+        int cp = (vert.posIdx >= 0) ? vert.posIdx : (sameLayout ? (int)i : -1);
+        if (cp < 0 || cp >= controlCount) continue;
+        vert.jointIndices = cpIndices[cp];
+        vert.jointWeights = cpWeights[cp];
+        if (vert.jointWeights != glm::vec4(0.0f)) anyApplied = true;
+    }
+    if (!anyApplied) return false;
+
+    outSkeleton.localBindPoses.assign(numJoints, glm::mat4(1.0f));
     outSkeleton.parentIndices.assign(numJoints, -1);
     return true;
 }
 
 bool COLLADALoader::parseSkeletonHierarchy(const pugi::xml_node& visualSceneNode, const std::vector<std::string>& jointNames, std::vector<int>& parentIndices, std::vector<glm::mat4>& localBindPoses) {
     parentIndices.assign(jointNames.size(), -1);
-    localBindPoses.resize(jointNames.size());
+    localBindPoses.assign(jointNames.size(), glm::mat4(1.0f));
 
     std::unordered_map<std::string, int> nameToIndex;
     for (int i = 0; i < (int)jointNames.size(); ++i)

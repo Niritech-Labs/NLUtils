@@ -1,21 +1,45 @@
 #include "../../../../include/NLUtils/Extra/AssetsUtils.hpp"
 #include <sstream>
+#include <filesystem>
+#include <algorithm>
 
 void COLLADALoader::Setup(NLLogger* logger, bool production) {
     Logger = logger;
+}
+
+static std::string trimStr(const std::string& s) {
+    size_t b = s.find_first_not_of(" \t\r\n");
+    if (b == std::string::npos) return "";
+    size_t e = s.find_last_not_of(" \t\r\n");
+    return s.substr(b, e - b + 1);
+}
+
+static std::string resolveMapPath(const std::filesystem::path& baseDir, std::string p) {
+    p = trimStr(p);
+    if (p.empty()) return "";
+    std::replace(p.begin(), p.end(), '\\', '/');
+    std::filesystem::path pp(p);
+    if (pp.is_absolute()) return p;
+    std::filesystem::path candidate = baseDir / pp;
+    if (std::filesystem::exists(candidate)) return candidate.lexically_normal().string();
+    return p;
 }
 
 Model COLLADALoader::LoadModel(const std::string path) {
     pugi::xml_document doc = xmlm.Read(path);
     Model model;
     if (doc.empty()) {
-        Logger->Error("Failed to load COLLADA file: " + path, false, "ColladaLoader");
+        if (Logger) Logger->Error("Failed to load COLLADA file: " + path, false, "ColladaLoader");
         return model;
     }
 
+    std::filesystem::path daePath(path);
+    std::filesystem::path baseDir = daePath.parent_path();
+    model.name = daePath.stem().string();
+
     auto libGeom = doc.child("COLLADA").child("library_geometries");
     if (!libGeom) {
-        Logger->Error("No library_geometries found.", false, "ColladaLoader");
+        if (Logger) Logger->Error("No library_geometries found.", false, "ColladaLoader");
         return model;
     }
 
@@ -147,13 +171,48 @@ Model COLLADALoader::LoadModel(const std::string path) {
     model.subMeshes = std::move(allSubMeshes);
 
     auto libMaterials = doc.child("COLLADA").child("library_materials");
+    std::unordered_map<std::string, std::string> idToName;
     if (libMaterials) {
         for (auto matNode : libMaterials.children("material")) {
             Material mat = parseMaterial(matNode);
-            if (!mat.name.empty()) {
-                model.materials[mat.name] = mat;
+            if (mat.name.empty()) continue;
+            std::string id = matNode.attribute("id").as_string();
+            if (!id.empty()) idToName[id] = mat.name;
+            mat.diffuseMap  = resolveMapPath(baseDir, mat.diffuseMap);
+            mat.normalMap   = resolveMapPath(baseDir, mat.normalMap);
+            mat.specularMap = resolveMapPath(baseDir, mat.specularMap);
+            mat.emissiveMap = resolveMapPath(baseDir, mat.emissiveMap);
+            model.materials[mat.name] = mat;
+        }
+    }
+
+    // primitive/@material — это symbol; ищем соответствие symbol -> имя материала:
+    // напрямую по name, по id материала и через bind_material/instance_material.
+    std::unordered_map<std::string, std::string> symbolToName;
+    for (auto& kv : model.materials) symbolToName[kv.first] = kv.first;
+    for (auto& kv : idToName) symbolToName[kv.first] = kv.second;
+    auto libScenes = doc.child("COLLADA").child("library_visual_scenes");
+    if (libScenes) {
+        for (auto scene : libScenes.children("visual_scene")) {
+            for (auto instGeom : scene.children("instance_geometry")) {
+                auto bindMat = instGeom.child("bind_material");
+                if (!bindMat) continue;
+                auto techCommon = bindMat.child("technique_common");
+                if (!techCommon) continue;
+                for (auto instMat : techCommon.children("instance_material")) {
+                    std::string symbol = instMat.attribute("symbol").as_string();
+                    std::string target = instMat.attribute("target").as_string();
+                    if (!target.empty() && target[0] == '#') target.erase(0, 1);
+                    auto it = idToName.find(target);
+                    if (!symbol.empty() && it != idToName.end())
+                        symbolToName[symbol] = it->second;
+                }
             }
         }
+    }
+    for (auto& sub : model.subMeshes) {
+        auto it = symbolToName.find(sub.materialName);
+        if (it != symbolToName.end()) sub.materialName = it->second;
     }
 
     auto libAnim = doc.child("COLLADA").child("library_animations");

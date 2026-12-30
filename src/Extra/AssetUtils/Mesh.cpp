@@ -483,15 +483,17 @@ GLModelObject* AssetManager::loadCollada(std::string path) {
     if (!model.skeleton.jointNames.empty()) {
         obj->hasSkeleton = true;
         obj->skeleton.jointCount = (GLuint)model.skeleton.jointNames.size();
+        // JointBlock — SSBO на 512 mat4 (JOINT_BP=1 в рендере), а не UBO.
         glGenBuffers(1, &obj->skeleton.jointBuffer);
-        glBindBuffer(GL_UNIFORM_BUFFER, obj->skeleton.jointBuffer);
-        glBufferData(GL_UNIFORM_BUFFER, obj->skeleton.jointCount * sizeof(glm::mat4), nullptr, GL_DYNAMIC_DRAW);
-        glBindBuffer(GL_UNIFORM_BUFFER, 0);
+        glBindBuffer(GL_SHADER_STORAGE_BUFFER, obj->skeleton.jointBuffer);
+        glBufferData(GL_SHADER_STORAGE_BUFFER, 512 * sizeof(glm::mat4), nullptr, GL_DYNAMIC_DRAW);
+        glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+        obj->jointMatrices.assign(obj->skeleton.jointCount, glm::mat4(1.0f));
         if (!model.skeleton.inverseBindPoses.empty()) {
             glGenBuffers(1, &obj->skeleton.inverseBindBuffer);
-            glBindBuffer(GL_UNIFORM_BUFFER, obj->skeleton.inverseBindBuffer);
-            glBufferData(GL_UNIFORM_BUFFER, model.skeleton.inverseBindPoses.size() * sizeof(glm::mat4),model.skeleton.inverseBindPoses.data(), GL_STATIC_DRAW);
-            glBindBuffer(GL_UNIFORM_BUFFER, 0);
+            glBindBuffer(GL_SHADER_STORAGE_BUFFER, obj->skeleton.inverseBindBuffer);
+            glBufferData(GL_SHADER_STORAGE_BUFFER, model.skeleton.inverseBindPoses.size() * sizeof(glm::mat4),model.skeleton.inverseBindPoses.data(), GL_STATIC_DRAW);
+            glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
         }
     } else {
         obj->hasSkeleton = false;

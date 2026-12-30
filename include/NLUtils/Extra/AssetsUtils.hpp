@@ -69,6 +69,7 @@ struct COLLADALoader::TempVertex {
     glm::vec2 uv;
     glm::ivec4 jointIndices = glm::ivec4(0);
     glm::vec4 jointWeights = glm::vec4(0.0f);
+    int posIdx = -1; // индекс control point в <source> POSITION (для скиннинга)
 };
 
 struct COLLADALoader::AttributeIndices {
@@ -162,6 +163,10 @@ public:
     GLuint LoadTexture(const std::string& path);
     struct nk_image LoadImage(const std::string& path);
     struct nk_nine_slice LoadImageNineSlice(const std::string& path, int left, int top, int right, int bottom);
+    // Освобождение GL-ресурсов по id (убирает запись из кэша и удаляет объект GL).
+    void DropImage(GLuint id);
+    void DropShader(GLuint id);
+    void DropModel(ModelType type);
     void Shutdown();
     NL_LOGGER_METHODS(Logger)
 

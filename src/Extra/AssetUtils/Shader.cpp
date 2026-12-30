@@ -88,12 +88,20 @@ inline GLuint AssetManager::createPipelineProgram(const std::string& shaderPath,
 		if (!success) {
 			char log[512];
 			glGetProgramInfoLog(prog, 512, nullptr, log);
-			Logger.Error(std::format("Link error: ", log),false, "shaders");
+			Logger.Error(std::string("Link error: ") + log,false, "shaders");
+			glDeleteShader(vs);
+			glDeleteShader(fs);
+			glDeleteProgram(prog);
+			return 0;
 		
 		}
 		glDeleteShader(vs);
 		glDeleteShader(fs);
 		return prog;
+}
+
+void AssetManager::UnloadComplexShader(GLuint shader) {
+	DropShader(shader);
 }
 
 GLuint AssetManager::LoadComplexShader(const std::string& shaderPath, const std::string& baseDir,const std::string& shaderVersion) {
